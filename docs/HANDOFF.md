@@ -53,3 +53,9 @@ node ../webapp-kit/tools/stability-smoke.mjs bp-logbook
 - 無頭 Edge 實機流程測試（390x844 手機＋`de`/`ar` 極端語系＋`file://offline.html`）：對調高低壓、偏高溫和提示、儲存與撤銷、給醫生看 14 天表、PNG 長圖匯出皆通過且零水平溢位。
 - 待辦（冷卻結束 `2026-12-25T08:25:36Z` 後）：執行 `gh-throttle.mjs acquire` → `gh repo create bp-logbook --public` → 推送 `main` 與開啟 GitHub Pages → 驗證正式站 200 且含 `v001` → 執行 `directory-queue.mjs enqueue` → 更新本檔並設 `session-status` 為 `done`。
 - iPhone / Android 實機「加入主畫面」圖示與長圖分享流程留待正式上線後實機體驗確認。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/bp-logbook](https://github.com/peterkuo/bp-logbook)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/bp-logbook/](https://peterkuo.github.io/bp-logbook/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `7a68c46ac06bdb41867ad99157221bbcbe6fc9fe`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
