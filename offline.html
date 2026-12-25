@@ -1,0 +1,3314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="BP Logbook — an oversized, offline blood pressure logbook aligned to your home monitor with a 14-day doctor view.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BP Logbook">
+  <meta property="og:description" content="BP Logbook — an oversized, offline blood pressure logbook aligned to your home monitor with a 14-day doctor view.">
+  <meta name="apple-mobile-web-app-title" content="BP Logbook">
+  <meta name="application-name" content="BP Logbook">
+  <title>BP Logbook</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f4ee;
+  --surface: #fffefb;
+  --surface-muted: #ece9df;
+  --ink: #1c2620;
+  --ink-soft: #4e5b53;
+  --accent: #2c5242;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3ece7;
+  --notice-bg: #f5efe2;
+  --notice-border: #cbb78c;
+  --notice-ink: #573e14;
+  --line: #d8d4c8;
+  --radius: 14px;
+  --radius-lg: 18px;
+  --tap-min: 48px;
+  --top-gap: 18px;
+  font: 100%/1.45 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(16px, 3svh, 36px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 12px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(18px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 42rem);
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 12px;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button, #offline {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active:enabled { filter: brightness(.92); }
+button:disabled { opacity: .48; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+#appTitle {
+  font-size: clamp(1.25rem, 4vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+.version-line {
+  display: inline-flex;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: .88rem;
+  white-space: nowrap;
+}
+#help, #close {
+  flex-shrink: 0;
+  min-width: 48px;
+  min-height: 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* Mode switcher tabs */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--surface-muted);
+  padding: 5px;
+  border-radius: var(--radius-lg);
+}
+.mode-tab {
+  min-height: 54px;
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: clamp(1rem, 3.2vw, 1.15rem);
+  font-weight: 700;
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: calc(var(--radius-lg) - 4px);
+}
+.mode-tab.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.view-panel {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+/* Period selector & clock */
+.period-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.period-switch {
+  display: inline-flex;
+  gap: 8px;
+}
+.period-btn {
+  min-height: 50px;
+  min-width: 108px;
+  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 1.08rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink-soft);
+}
+.period-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.record-clock {
+  color: var(--ink-soft);
+  font-size: .98rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vertical 3-slot monitor card */
+.monitor-card {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: grid;
+}
+.slot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.slot:last-child { border-bottom: 0; }
+.slot.is-active {
+  background: var(--accent-soft);
+  box-shadow: inset 5px 0 0 var(--accent);
+}
+[dir="rtl"] .slot.is-active {
+  box-shadow: inset -5px 0 0 var(--accent);
+}
+.slot-main {
+  min-height: 64px;
+  width: 100%;
+  background: transparent;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: start;
+}
+.slot-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.slot-title {
+  font-size: clamp(1.06rem, 3.3vw, 1.22rem);
+  font-weight: 700;
+  color: var(--ink);
+}
+.opt-tag {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.slot-unit {
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.slot-value {
+  font-size: clamp(2rem, 8vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ink);
+  min-width: 3.2ch;
+  text-align: end;
+}
+.slot-value.is-empty {
+  color: #9ba39d;
+  font-weight: 600;
+}
+.slot-steppers {
+  display: flex;
+  gap: 6px;
+}
+.step-btn {
+  min-width: 50px;
+  min-height: 54px;
+  width: 50px;
+  height: 54px;
+  font-size: 1.55rem;
+  font-weight: 700;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+/* Calm guardrail notice */
+.guard-notice {
+  background: var(--notice-bg);
+  border: 1.5px solid var(--notice-border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  color: var(--notice-ink);
+  display: grid;
+  gap: 10px;
+}
+.guard-notice p {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.swap-btn {
+  min-height: 50px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.04rem;
+  font-weight: 700;
+  justify-self: start;
+}
+
+/* Oversized numeric keypad */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.key-btn {
+  min-height: 60px;
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+}
+.key-fn {
+  font-size: 1.08rem;
+  background: var(--surface-muted);
+}
+
+.save-btn {
+  min-height: 64px;
+  width: 100%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  border-radius: var(--radius);
+}
+
+.today-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 4px 0;
+}
+.today-summary {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.undo-btn {
+  min-height: 48px;
+  padding: 8px 14px;
+  font-size: .98rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+}
+
+/* Doctor 14-day view */
+.doctor-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.doctor-top h2 {
+  margin: 0;
+  font-size: clamp(1.18rem, 3.6vw, 1.4rem);
+}
+.doctor-span {
+  margin: 2px 0 0;
+  font-size: .95rem;
+  color: var(--ink-soft);
+}
+.manage-btn {
+  min-height: 48px;
+  padding: 8px 14px;
+  font-size: .98rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+}
+.manage-btn.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.avg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 10px;
+}
+.avg-card {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.avg-card h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+.avg-bp {
+  margin: 0;
+  font-size: clamp(1.55rem, 5vw, 2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.avg-bp small {
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.avg-sub {
+  margin: 4px 0 0;
+  font-size: .96rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.doctor-table-wrap {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+.doctor-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.doctor-table th,
+.doctor-table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.doctor-table thead th {
+  background: var(--surface-muted);
+  font-size: .96rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.doctor-table tbody tr:last-child td { border-bottom: 0; }
+.date-cell {
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+.reading-item {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.reading-item:last-child { margin-bottom: 0; }
+.reading-bp {
+  font-size: clamp(1.08rem, 3.3vw, 1.24rem);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.reading-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: .88rem;
+  color: var(--ink-soft);
+}
+.elevated-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--notice-bg);
+  border: 1px solid var(--notice-border);
+  color: var(--notice-ink);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.cell-dash {
+  color: #8b938d;
+  font-weight: 600;
+}
+.del-entry-btn {
+  min-height: 44px;
+  padding: 4px 10px;
+  margin-top: 4px;
+  font-size: .88rem;
+  font-weight: 700;
+  background: var(--notice-bg);
+  border: 1px solid var(--notice-border);
+  color: var(--notice-ink);
+  justify-self: start;
+}
+.empty-table {
+  margin: 0;
+  padding: 18px 14px;
+  font-size: 1rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.export-bar {
+  display: grid;
+  gap: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.export-primary {
+  min-height: 58px;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.backup-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 8px;
+}
+.export-secondary {
+  min-height: 50px;
+  padding: 8px 14px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.export-status {
+  margin: 0;
+  font-size: .96rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.export-status:empty { display: none; }
+.ios-notice {
+  margin: 0;
+  font-size: .92rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #1c262055; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+dialog h2 { margin: 0; }
+dialog h3 { margin: 1rem 0 .25rem; }
+dialog p { margin: .35rem 0 .9rem; }
+.lang-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#language {
+  min-height: 48px;
+  min-width: max(8rem, 130px);
+  max-width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+#offline {
+  display: block;
+  margin-top: 1rem;
+  padding: 12px;
+  min-height: 48px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+dialog footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: .94rem;
+}
+dialog footer a, dialog summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center; font: inherit; color: inherit;
+  background: var(--surface-muted); text-decoration: none; padding: 8px 12px; border-radius: 12px;
+  min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: .72; }
+
+@media (max-width: 420px) {
+  .slot { padding: 8px 10px; }
+  .step-btn { width: 46px; min-width: 46px; height: 50px; min-height: 50px; }
+  .doctor-table th, .doctor-table td { padding: 9px 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="app-header">
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">BP Logbook</strong>
+        <span class="version-line" dir="ltr">
+          <small id="version"></small>
+          <small class="credit">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <nav class="mode-tabs" role="tablist" aria-label="Mode">
+      <button id="tabRecord" type="button" role="tab" aria-selected="true" class="mode-tab is-active">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="3"/>
+          <path d="M8 8h8M8 12h6M8 16h4"/>
+        </svg>
+        <span data-text="tabRecord">Record</span>
+      </button>
+      <button id="tabDoctor" type="button" role="tab" aria-selected="false" class="mode-tab">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"/>
+          <path d="M3 9h18M9 9v12"/>
+        </svg>
+        <span data-text="tabDoctor">For Doctor</span>
+      </button>
+    </nav>
+
+    <section id="recordView" class="view-panel" aria-labelledby="tabRecord">
+      <div class="period-row">
+        <div class="period-switch" role="group" aria-label="Period">
+          <button id="periodAm" type="button" class="period-btn is-active" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+            </svg>
+            <span data-text="periodAm">Morning</span>
+          </button>
+          <button id="periodPm" type="button" class="period-btn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/>
+            </svg>
+            <span data-text="periodPm">Evening</span>
+          </button>
+        </div>
+        <time id="recordClock" class="record-clock" dir="auto"></time>
+      </div>
+
+      <div class="monitor-card" aria-label="Blood Pressure Monitor">
+        <div class="slot is-active" id="slotRowSys">
+          <button id="slotSys" type="button" class="slot-main" aria-pressed="true">
+            <span class="slot-meta">
+              <span class="slot-title" data-text="sysLabel">Systolic (SYS)</span>
+              <span class="slot-unit" dir="ltr">SYS · mmHg</span>
+            </span>
+            <output id="valSys" class="slot-value is-empty" dir="ltr">---</output>
+          </button>
+          <div class="slot-steppers" dir="ltr">
+            <button id="sysMinus" type="button" class="step-btn" aria-label="SYS -1">−</button>
+            <button id="sysPlus" type="button" class="step-btn" aria-label="SYS +1">+</button>
+          </div>
+        </div>
+
+        <div class="slot" id="slotRowDia">
+          <button id="slotDia" type="button" class="slot-main" aria-pressed="false">
+            <span class="slot-meta">
+              <span class="slot-title" data-text="diaLabel">Diastolic (DIA)</span>
+              <span class="slot-unit" dir="ltr">DIA · mmHg</span>
+            </span>
+            <output id="valDia" class="slot-value is-empty" dir="ltr">---</output>
+          </button>
+          <div class="slot-steppers" dir="ltr">
+            <button id="diaMinus" type="button" class="step-btn" aria-label="DIA -1">−</button>
+            <button id="diaPlus" type="button" class="step-btn" aria-label="DIA +1">+</button>
+          </div>
+        </div>
+
+        <div class="slot" id="slotRowPulse">
+          <button id="slotPulse" type="button" class="slot-main" aria-pressed="false">
+            <span class="slot-meta">
+              <span class="slot-title"><span data-text="pulseLabel">Pulse</span> <small class="opt-tag" data-text="pulseOptional">Optional</small></span>
+              <span class="slot-unit"><span dir="ltr">PULSE</span> · <span data-text="bpmUnit">bpm</span></span>
+            </span>
+            <output id="valPulse" class="slot-value is-empty" dir="ltr">---</output>
+          </button>
+          <div class="slot-steppers" dir="ltr">
+            <button id="pulseMinus" type="button" class="step-btn" aria-label="Pulse -1">−</button>
+            <button id="pulsePlus" type="button" class="step-btn" aria-label="Pulse +1">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="guardNotice" class="guard-notice" role="status" aria-live="polite" hidden>
+        <p id="guardText"></p>
+        <button id="swapBtn" type="button" class="swap-btn" hidden>
+          <span data-text="swapBtn">Swap SYS &amp; DIA</span>
+        </button>
+      </div>
+
+      <div class="keypad" dir="ltr" aria-label="Numeric Keypad">
+        <button type="button" class="key-btn" data-digit="1">1</button>
+        <button type="button" class="key-btn" data-digit="2">2</button>
+        <button type="button" class="key-btn" data-digit="3">3</button>
+        <button type="button" class="key-btn" data-digit="4">4</button>
+        <button type="button" class="key-btn" data-digit="5">5</button>
+        <button type="button" class="key-btn" data-digit="6">6</button>
+        <button type="button" class="key-btn" data-digit="7">7</button>
+        <button type="button" class="key-btn" data-digit="8">8</button>
+        <button type="button" class="key-btn" data-digit="9">9</button>
+        <button id="keyBack" type="button" class="key-btn key-fn" data-text="keyBack">Back</button>
+        <button type="button" class="key-btn" data-digit="0">0</button>
+        <button id="keyNext" type="button" class="key-btn key-fn" data-text="keyNext">Next</button>
+      </div>
+
+      <button id="saveBtn" type="button" class="save-btn" disabled>
+        <span data-text="saveBtn">Save reading</span>
+      </button>
+
+      <div class="today-strip">
+        <p id="todaySummary" class="today-summary" role="status" aria-live="polite"></p>
+        <button id="undoSaveBtn" type="button" class="undo-btn" hidden>
+          <span data-text="undoBtn">Undo last</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="doctorView" class="view-panel" aria-labelledby="tabDoctor" hidden>
+      <div class="doctor-top">
+        <div>
+          <h2 id="doctorTitle" data-text="doctorTitle">14-Day Blood Pressure Log</h2>
+          <p id="doctorSpan" class="doctor-span"></p>
+        </div>
+        <button id="toggleManageBtn" type="button" class="manage-btn" data-text="manageBtn">Manage</button>
+      </div>
+
+      <div class="avg-grid">
+        <article class="avg-card">
+          <h3 data-text="avgAmTitle">14-Day Morning Avg</h3>
+          <p id="avgAmBp" class="avg-bp" dir="ltr">-- / -- <small>mmHg</small></p>
+          <p id="avgAmSub" class="avg-sub"></p>
+        </article>
+        <article class="avg-card">
+          <h3 data-text="avgPmTitle">14-Day Evening Avg</h3>
+          <p id="avgPmBp" class="avg-bp" dir="ltr">-- / -- <small>mmHg</small></p>
+          <p id="avgPmSub" class="avg-sub"></p>
+        </article>
+      </div>
+
+      <div class="doctor-table-wrap">
+        <table class="doctor-table">
+          <thead>
+            <tr>
+              <th scope="col" data-text="colDate">Date</th>
+              <th scope="col" data-text="colAm">Morning</th>
+              <th scope="col" data-text="colPm">Evening</th>
+            </tr>
+          </thead>
+          <tbody id="doctorRows"></tbody>
+        </table>
+        <p id="emptyTableMsg" class="empty-table" hidden data-text="emptyTable"></p>
+      </div>
+
+      <div class="export-bar">
+        <button id="exportPngBtn" type="button" class="export-primary">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>
+          </svg>
+          <span data-text="exportPngBtn">Save 14-Day Chart (PNG)</span>
+        </button>
+        <div class="backup-row">
+          <button id="exportJsonBtn" type="button" class="export-secondary" data-text="exportJsonBtn">Export JSON Backup</button>
+          <button id="importJsonBtn" type="button" class="export-secondary" data-text="importJsonBtn">Restore JSON</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+        <p id="exportStatus" class="export-status" role="status" aria-live="polite"></p>
+        <p class="ios-notice" data-text="iosNotice"></p>
+      </div>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <label class="lang-row">
+      <span data-text="language">Language</span>
+      <select id="language" aria-label="Language"></select>
+    </label>
+    <p data-text="usageIntro"></p>
+    <p data-text="privacyNote"></p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "BP Logbook",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "tabRecord": "Record",
+    "tabDoctor": "For Doctor",
+    "periodAm": "Morning",
+    "periodPm": "Evening",
+    "sysLabel": "Systolic (SYS)",
+    "diaLabel": "Diastolic (DIA)",
+    "pulseLabel": "Pulse",
+    "pulseOptional": "Optional",
+    "bpmUnit": "bpm",
+    "keyBack": "Back",
+    "keyNext": "Next",
+    "saveBtn": "Save reading",
+    "swapBtn": "Swap SYS & DIA",
+    "undoBtn": "Undo last",
+    "doctorTitle": "14-Day Blood Pressure Log",
+    "avgAmTitle": "14-Day Morning Avg",
+    "avgPmTitle": "14-Day Evening Avg",
+    "colDate": "Date",
+    "colAm": "Morning",
+    "colPm": "Evening",
+    "manageBtn": "Manage",
+    "manageDoneBtn": "Done",
+    "exportPngBtn": "Save 14-Day Chart (PNG)",
+    "exportJsonBtn": "Export JSON Backup",
+    "importJsonBtn": "Restore JSON",
+    "iosNotice": "Tip: Safari on iPhone/iPad may clear site data after 7 days unused. Tap “?” above to add to Home Screen, or export a JSON backup.",
+    "usageIntro": "The three rows match your home blood pressure monitor top-to-bottom: SYS, DIA, and Pulse. Switch to “For Doctor” during your clinic visit to hand over a clear 14-day table.",
+    "privacyNote": "100% private and offline: all readings stay on your device only, with zero accounts, zero uploads, and zero ads.",
+    "warnOutOfRange": "Please check the numbers for an extra or missing digit (SYS 40–280, DIA 25–200, Pulse 30–220).",
+    "warnSwapped": "SYS and DIA may be swapped (SYS should be higher than DIA). Swap them now?",
+    "warnOrder": "Systolic (SYS) must be higher than Diastolic (DIA). Please check before saving.",
+    "noticeElevated": "Reading is elevated. Please sit calmly and rest for 10 minutes before measuring again.",
+    "noticeNormal": "Reading looks ready. Tap Save below to record it.",
+    "savedToast": "Reading saved.",
+    "undoneToast": "Last reading removed.",
+    "todaySummary": "Today: Morning {am} · Evening {pm}",
+    "notLogged": "Not logged",
+    "countUnit": "{n} readings",
+    "daysSpan": "Last 14 days ({n} readings)",
+    "emptyTable": "No readings in the last 14 days yet. Switch to Record to add one.",
+    "deleteBtn": "Delete",
+    "deletedToast": "Reading deleted.",
+    "pngSuccess": "14-day PNG chart downloaded.",
+    "pngFailed": "Could not create PNG image.",
+    "jsonExported": "JSON backup downloaded.",
+    "jsonImported": "Restored backup: {added} added, {skipped} skipped.",
+    "jsonInvalid": "Invalid JSON backup file. Existing records kept.",
+    "elevatedTag": "High",
+    "pngHeaderTitle": "BP Logbook · 14-Day Clinic Summary",
+    "pngAvgAm": "Morning Avg",
+    "pngAvgPm": "Evening Avg",
+    "pngFooter": "Stored 100% locally · For clinic discussion"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "血壓大字簿",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "tabRecord": "量血壓登記",
+    "tabDoctor": "給醫生看",
+    "periodAm": "早上",
+    "periodPm": "晚上",
+    "sysLabel": "收縮壓（高壓）",
+    "diaLabel": "舒張壓（低壓）",
+    "pulseLabel": "脈搏（心跳）",
+    "pulseOptional": "選填",
+    "bpmUnit": "次/分",
+    "keyBack": "退格",
+    "keyNext": "下一欄",
+    "saveBtn": "儲存這筆紀錄",
+    "swapBtn": "對調高低壓",
+    "undoBtn": "復原剛才這筆",
+    "doctorTitle": "近 14 天血壓紀錄（給醫生看）",
+    "avgAmTitle": "近 14 天早上平均",
+    "avgPmTitle": "近 14 天晚上平均",
+    "colDate": "日期",
+    "colAm": "早上",
+    "colPm": "晚上",
+    "manageBtn": "整理紀錄",
+    "manageDoneBtn": "完成整理",
+    "exportPngBtn": "下載 14 天門診長圖（PNG）",
+    "exportJsonBtn": "匯出 JSON 備份",
+    "importJsonBtn": "還原 JSON 備份",
+    "iosNotice": "提醒：iPhone／iPad 的 Safari 若超過 7 天未開啟，系統可能清除瀏覽器暫存。建議點右上角「？」加入主畫面，或定期匯出 JSON 備份。",
+    "usageIntro": "三欄由上而下對齊家中血壓計螢幕：收縮壓、舒張壓、脈搏。回診時切換「給醫生看」，即可直接把手機遞給醫師查閱 14 天早晚平均與明細。",
+    "privacyNote": "100% 本機保存、零上傳、免註冊、無廣告，所有血壓紀錄只留在您的手機或電腦裡。",
+    "warnOutOfRange": "數字好像多按或少按了一位，請再核對（收縮壓 40–280、舒張壓 25–200、脈搏 30–220）。",
+    "warnSwapped": "高壓與低壓可能填反了（收縮壓應高於舒張壓），要直接對調嗎？",
+    "warnOrder": "收縮壓（高壓）應大於舒張壓（低壓），請確認後再儲存。",
+    "noticeElevated": "數值偏高，建議先坐著休息 10 分鐘再量一次。",
+    "noticeNormal": "數值已填妥，可按下方按鈕儲存。",
+    "savedToast": "已儲存這筆紀錄。",
+    "undoneToast": "已復原剛才儲存的紀錄。",
+    "todaySummary": "今天：早上 {am} · 晚上 {pm}",
+    "notLogged": "尚未登記",
+    "countUnit": "共 {n} 筆",
+    "daysSpan": "近 14 天（共 {n} 筆紀錄）",
+    "emptyTable": "這 14 天還沒有紀錄，切回「量血壓登記」即可開始記錄。",
+    "deleteBtn": "刪除",
+    "deletedToast": "已刪除一筆紀錄。",
+    "pngSuccess": "已下載 14 天門診長圖（PNG）。",
+    "pngFailed": "無法產生圖片，請稍後再試。",
+    "jsonExported": "已下載 JSON 備份檔。",
+    "jsonImported": "已還原備份：新增 {added} 筆，略過重複 {skipped} 筆。",
+    "jsonInvalid": "備份檔格式不正確，已保留原有紀錄。",
+    "elevatedTag": "偏高",
+    "pngHeaderTitle": "血壓大字簿 · 近 14 天門診紀錄表",
+    "pngAvgAm": "早上平均",
+    "pngAvgPm": "晚上平均",
+    "pngFooter": "100% 本機記錄 · 僅供門診溝通參考"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "血压大字簿",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "tabRecord": "量血压登记",
+    "tabDoctor": "给医生看",
+    "periodAm": "早上",
+    "periodPm": "晚上",
+    "sysLabel": "收缩压（高压）",
+    "diaLabel": "舒张压（低压）",
+    "pulseLabel": "脉搏（心率）",
+    "pulseOptional": "选填",
+    "bpmUnit": "次/分",
+    "keyBack": "退格",
+    "keyNext": "下一栏",
+    "saveBtn": "保存这条记录",
+    "swapBtn": "对调高低压",
+    "undoBtn": "撤销上一条",
+    "doctorTitle": "近 14 天血压记录（给医生看）",
+    "avgAmTitle": "近 14 天早上平均",
+    "avgPmTitle": "近 14 天晚上平均",
+    "colDate": "日期",
+    "colAm": "早上",
+    "colPm": "晚上",
+    "manageBtn": "整理记录",
+    "manageDoneBtn": "完成整理",
+    "exportPngBtn": "下载 14 天门诊长图（PNG）",
+    "exportJsonBtn": "导出 JSON 备份",
+    "importJsonBtn": "恢复 JSON 备份",
+    "iosNotice": "提示：iPhone/iPad 的 Safari 若超过 7 天未打开，系统可能清除本地缓存。建议点击右上角“？”添加到主屏幕，或定期导出 JSON 备份。",
+    "usageIntro": "三栏由上到下对齐家用血压计屏幕：收缩压、舒张压、脉搏。复诊时切换到“给医生看”，即可直接递给医生查看 14 天早晚平均和明细。",
+    "privacyNote": "100% 本地保存、零上传、免注册、无广告，所有记录仅保留在您的设备中。",
+    "warnOutOfRange": "数字好像多按或少按了一位，请核对（收缩压 40–280，舒张压 25–200，脉搏 30–220）。",
+    "warnSwapped": "高压与低压可能填反了（收缩压应高于舒张压），要直接对调吗？",
+    "warnOrder": "收缩压（高压）应高于舒张压（低压），请核对后再保存。",
+    "noticeElevated": "数值偏高，建议先坐着休息 10 分钟再量一次。",
+    "noticeNormal": "数值已填妥，可按下方按钮保存。",
+    "savedToast": "已保存这条记录。",
+    "undoneToast": "已撤销刚才保存的记录。",
+    "todaySummary": "今天：早上 {am} · 晚上 {pm}",
+    "notLogged": "尚未登记",
+    "countUnit": "共 {n} 条",
+    "daysSpan": "近 14 天（共 {n} 条记录）",
+    "emptyTable": "这 14 天还没有记录，切回“量血压登记”即可开始记录。",
+    "deleteBtn": "删除",
+    "deletedToast": "已删除一条记录。",
+    "pngSuccess": "已下载 14 天门诊长图（PNG）。",
+    "pngFailed": "无法生成图片，请稍后再试。",
+    "jsonExported": "已下载 JSON 备份文件。",
+    "jsonImported": "已恢复备份：新增 {added} 条，跳过重复 {skipped} 条。",
+    "jsonInvalid": "备份文件格式不正确，已保留原有记录。",
+    "elevatedTag": "偏高",
+    "pngHeaderTitle": "血压大字簿 · 近 14 天门诊记录表",
+    "pngAvgAm": "早上平均",
+    "pngAvgPm": "晚上平均",
+    "pngFooter": "100% 本地记录 · 仅供门诊沟通参考"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "血圧大文字ノート",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "tabRecord": "記録する",
+    "tabDoctor": "医師に見せる",
+    "periodAm": "朝",
+    "periodPm": "夜",
+    "sysLabel": "最高血圧（上）",
+    "diaLabel": "最低血圧（下）",
+    "pulseLabel": "脈拍",
+    "pulseOptional": "任意",
+    "bpmUnit": "回/分",
+    "keyBack": "消す",
+    "keyNext": "次へ",
+    "saveBtn": "この記録を保存",
+    "swapBtn": "上下を入れ替える",
+    "undoBtn": "直前を取り消す",
+    "doctorTitle": "14日間の血圧記録（診察用）",
+    "avgAmTitle": "14日間の朝平均",
+    "avgPmTitle": "14日間の夜平均",
+    "colDate": "日付",
+    "colAm": "朝",
+    "colPm": "夜",
+    "manageBtn": "整理",
+    "manageDoneBtn": "完了",
+    "exportPngBtn": "14日間一覧表を画像保存（PNG）",
+    "exportJsonBtn": "JSON バックアップ保存",
+    "importJsonBtn": "JSON から復元",
+    "iosNotice": "ご注意：iPhone/iPad の Safari を7日以上開かないとデータが消える場合があります。右上の「？」からホーム画面に追加するか、JSON バックアップを保存してください。",
+    "usageIntro": "家庭用血圧計の画面と同じ並び（上：最高血圧、中：最低血圧、下：脈拍）で入力できます。診察時は「医師に見せる」タブで14日間の平均と表をそのまま提示できます。",
+    "privacyNote": "完全ローカル保存・登録不要・広告なし。データは端末の外へ送信されません。",
+    "warnOutOfRange": "桁の入力間違いがないか確認してください（最高 40–280、最低 25–200、脈拍 30–220）。",
+    "warnSwapped": "最高血圧と最低血圧が逆になっている可能性があります。入れ替えますか？",
+    "warnOrder": "最高血圧は最低血圧より高い値にしてください。",
+    "noticeElevated": "数値が高めです。座って10分ほど安静にしてからもう一度測ってみてください。",
+    "noticeNormal": "入力できました。下のボタンで保存できます。",
+    "savedToast": "記録を保存しました。",
+    "undoneToast": "直前の記録を取り消しました。",
+    "todaySummary": "今日：朝 {am} ・ 夜 {pm}",
+    "notLogged": "未記録",
+    "countUnit": "{n}件",
+    "daysSpan": "過去14日間（計 {n} 件）",
+    "emptyTable": "過去14日間の記録はありません。「記録する」から入力できます。",
+    "deleteBtn": "削除",
+    "deletedToast": "記録を1件削除しました。",
+    "pngSuccess": "14日間の PNG 画像を保存しました。",
+    "pngFailed": "画像を作成できませんでした。",
+    "jsonExported": "JSON バックアップを保存しました。",
+    "jsonImported": "復元完了：追加 {added} 件、重複スキップ {skipped} 件。",
+    "jsonInvalid": "JSON ファイルの形式が正しくありません。",
+    "elevatedTag": "高め",
+    "pngHeaderTitle": "血圧大文字ノート · 14日間記録表",
+    "pngAvgAm": "朝平均",
+    "pngAvgPm": "夜平均",
+    "pngFooter": "端末内保存のみ · 診察時の参考資料"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "큰 글씨 혈압 수첩",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "tabRecord": "혈압 기록",
+    "tabDoctor": "의사에게 보여주기",
+    "periodAm": "아침",
+    "periodPm": "저녁",
+    "sysLabel": "수축기 (최고)",
+    "diaLabel": "이완기 (최저)",
+    "pulseLabel": "맥박",
+    "pulseOptional": "선택",
+    "bpmUnit": "회/분",
+    "keyBack": "지우기",
+    "keyNext": "다음",
+    "saveBtn": "기록 저장",
+    "swapBtn": "최고/최저 바꾸기",
+    "undoBtn": "방금 기록 취소",
+    "doctorTitle": "최근 14일 혈압 기록",
+    "avgAmTitle": "14일 아침 평균",
+    "avgPmTitle": "14일 저녁 평균",
+    "colDate": "날짜",
+    "colAm": "아침",
+    "colPm": "저녁",
+    "manageBtn": "정리",
+    "manageDoneBtn": "완료",
+    "exportPngBtn": "14일 진료표 이미지 저장 (PNG)",
+    "exportJsonBtn": "JSON 백업 내보내기",
+    "importJsonBtn": "JSON 복원",
+    "iosNotice": "안내: iPhone/iPad Safari는 7일간 열지 않으면 데이터가 지워질 수 있습니다. ‘?’를 눌러 홈 화면에 추가하거나 JSON 백업을 저장해 두세요.",
+    "usageIntro": "가정용 혈압계 화면과 똑같이 위에서 아래로 수축기·이완기·맥박을 입력합니다. 진료 시 ‘의사에게 보여주기’ 탭으로 14일 평균과 표를 바로 보여줄 수 있습니다.",
+    "privacyNote": "100% 기기 내 저장, 가입·업로드·광고가 전혀 없습니다.",
+    "warnOutOfRange": "자릿수를 잘못 누르지 않았는지 확인해 주세요(수축기 40–280, 이완기 25–200, 맥박 30–220).",
+    "warnSwapped": "최고 혈압과 최저 혈압이 바뀐 것 같습니다. 서로 바꿀까요?",
+    "warnOrder": "수축기(최고) 혈압은 이완기(최저) 혈압보다 높아야 합니다.",
+    "noticeElevated": "수치가 다소 높습니다. 편안히 앉아 10분 정도 쉬신 뒤 다시 측정해 보세요.",
+    "noticeNormal": "입력이 완료되었습니다. 아래 버튼으로 저장하세요.",
+    "savedToast": "기록이 저장되었습니다.",
+    "undoneToast": "방금 저장한 기록을 취소했습니다.",
+    "todaySummary": "오늘: 아침 {am} · 저녁 {pm}",
+    "notLogged": "미기록",
+    "countUnit": "{n}건",
+    "daysSpan": "최근 14일 (총 {n}건)",
+    "emptyTable": "최근 14일 기록이 없습니다. ‘혈압 기록’에서 입력해 주세요.",
+    "deleteBtn": "삭제",
+    "deletedToast": "기록을 삭제했습니다.",
+    "pngSuccess": "14일 PNG 이미지를 저장했습니다.",
+    "pngFailed": "이미지를 만들 수 없습니다.",
+    "jsonExported": "JSON 백업을 저장했습니다.",
+    "jsonImported": "백업 복원 완료: 추가 {added}건, 중복 제외 {skipped}건.",
+    "jsonInvalid": "올바른 JSON 백업 파일이 아닙니다.",
+    "elevatedTag": "높음",
+    "pngHeaderTitle": "큰 글씨 혈압 수첩 · 14일 진료 기록표",
+    "pngAvgAm": "아침 평균",
+    "pngAvgPm": "저녁 평균",
+    "pngFooter": "100% 기기 내 저장 · 진료 참고용"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Registro de presión",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "tabRecord": "Registrar",
+    "tabDoctor": "Para el médico",
+    "periodAm": "Mañana",
+    "periodPm": "Noche",
+    "sysLabel": "Sistólica (Alta)",
+    "diaLabel": "Diastólica (Baja)",
+    "pulseLabel": "Pulso",
+    "pulseOptional": "Opcional",
+    "bpmUnit": "lpm",
+    "keyBack": "Borrar",
+    "keyNext": "Siguiente",
+    "saveBtn": "Guardar lectura",
+    "swapBtn": "Intercambiar SYS/DIA",
+    "undoBtn": "Deshacer última",
+    "doctorTitle": "Registro de 14 días (Médico)",
+    "avgAmTitle": "Promedio mañana (14 d)",
+    "avgPmTitle": "Promedio noche (14 d)",
+    "colDate": "Fecha",
+    "colAm": "Mañana",
+    "colPm": "Noche",
+    "manageBtn": "Gestionar",
+    "manageDoneBtn": "Listo",
+    "exportPngBtn": "Guardar tabla de 14 días (PNG)",
+    "exportJsonBtn": "Exportar copia JSON",
+    "importJsonBtn": "Restaurar JSON",
+    "iosNotice": "Aviso: Safari en iPhone/iPad puede borrar datos tras 7 días sin uso. Toca «?» para añadir a la pantalla de inicio o guarda una copia JSON.",
+    "usageIntro": "Las tres filas coinciden de arriba abajo con tu tensiómetro: sistólica, diastólica y pulso. Cambia a «Para el médico» en consulta.",
+    "privacyNote": "100% local y sin conexión: sin cuentas, sin envíos ni anuncios.",
+    "warnOutOfRange": "Revisa si sobra o falta un dígito (SYS 40–280, DIA 25–200, Pulso 30–220).",
+    "warnSwapped": "Parece que SYS y DIA están invertidas. ¿Intercambiarlas?",
+    "warnOrder": "La sistólica (SYS) debe ser mayor que la diastólica (DIA).",
+    "noticeElevated": "Valor elevado. Siéntate, descansa 10 minutos y vuelve a medir.",
+    "noticeNormal": "Valores listos para guardar.",
+    "savedToast": "Lectura guardada.",
+    "undoneToast": "Última lectura eliminada.",
+    "todaySummary": "Hoy: Mañana {am} · Noche {pm}",
+    "notLogged": "Sin registro",
+    "countUnit": "{n} lecturas",
+    "daysSpan": "Últimos 14 días ({n} lecturas)",
+    "emptyTable": "Aún no hay lecturas en los últimos 14 días.",
+    "deleteBtn": "Eliminar",
+    "deletedToast": "Lectura eliminada.",
+    "pngSuccess": "Imagen PNG de 14 días descargada.",
+    "pngFailed": "No se pudo crear la imagen PNG.",
+    "jsonExported": "Copia JSON descargada.",
+    "jsonImported": "Copia restaurada: {added} añadidas, {skipped} omitidas.",
+    "jsonInvalid": "Archivo JSON no válido. Se conservaron los datos.",
+    "elevatedTag": "Alta",
+    "pngHeaderTitle": "Registro de presión · Resumen de 14 días",
+    "pngAvgAm": "Prom. mañana",
+    "pngAvgPm": "Prom. noche",
+    "pngFooter": "100% local · Para consulta médica"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Diário de pressão",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "tabRecord": "Registrar",
+    "tabDoctor": "Para o médico",
+    "periodAm": "Manhã",
+    "periodPm": "Noite",
+    "sysLabel": "Sistólica (Alta)",
+    "diaLabel": "Diastólica (Baixa)",
+    "pulseLabel": "Pulso",
+    "pulseOptional": "Opcional",
+    "bpmUnit": "bpm",
+    "keyBack": "Apagar",
+    "keyNext": "Próximo",
+    "saveBtn": "Salvar leitura",
+    "swapBtn": "Trocar SYS e DIA",
+    "undoBtn": "Desfazer última",
+    "doctorTitle": "Registro de 14 dias",
+    "avgAmTitle": "Média manhã (14 d)",
+    "avgPmTitle": "Média noite (14 d)",
+    "colDate": "Data",
+    "colAm": "Manhã",
+    "colPm": "Noite",
+    "manageBtn": "Gerenciar",
+    "manageDoneBtn": "Concluir",
+    "exportPngBtn": "Baixar tabela 14 dias (PNG)",
+    "exportJsonBtn": "Exportar backup JSON",
+    "importJsonBtn": "Restaurar JSON",
+    "iosNotice": "Dica: o Safari no iPhone/iPad pode limpar dados após 7 dias sem uso. Toque em “?” para adicionar à Tela de Início ou faça backup JSON.",
+    "usageIntro": "As três linhas seguem a tela do aparelho de pressão: sistólica, diastólica e pulso. Na consulta, toque em “Para o médico”.",
+    "privacyNote": "100% local e offline: sem cadastro, sem envio de dados e sem anúncios.",
+    "warnOutOfRange": "Confira se há dígito a mais ou faltando (SYS 40–280, DIA 25–200, Pulso 30–220).",
+    "warnSwapped": "SYS e DIA parecem invertidas. Deseja trocar?",
+    "warnOrder": "A sistólica (SYS) deve ser maior que a diastólica (DIA).",
+    "noticeElevated": "Valor elevado. Sente-se, descanse 10 minutos e meça novamente.",
+    "noticeNormal": "Leitura pronta para salvar.",
+    "savedToast": "Leitura salva.",
+    "undoneToast": "Última leitura removida.",
+    "todaySummary": "Hoje: Manhã {am} · Noite {pm}",
+    "notLogged": "Sem registro",
+    "countUnit": "{n} leituras",
+    "daysSpan": "Últimos 14 dias ({n} leituras)",
+    "emptyTable": "Nenhuma leitura nos últimos 14 dias.",
+    "deleteBtn": "Excluir",
+    "deletedToast": "Leitura excluída.",
+    "pngSuccess": "Imagem PNG de 14 dias baixada.",
+    "pngFailed": "Não foi possível gerar a imagem PNG.",
+    "jsonExported": "Backup JSON baixado.",
+    "jsonImported": "Backup restaurado: {added} adicionadas, {skipped} ignoradas.",
+    "jsonInvalid": "Arquivo JSON inválido. Dados mantidos.",
+    "elevatedTag": "Alta",
+    "pngHeaderTitle": "Diário de pressão · Resumo de 14 dias",
+    "pngAvgAm": "Média manhã",
+    "pngAvgPm": "Média noite",
+    "pngFooter": "100% local · Para consulta médica"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Carnet de tension",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "tabRecord": "Saisir",
+    "tabDoctor": "Pour le médecin",
+    "periodAm": "Matin",
+    "periodPm": "Soir",
+    "sysLabel": "Systolique (SYS)",
+    "diaLabel": "Diastolique (DIA)",
+    "pulseLabel": "Pouls",
+    "pulseOptional": "Optionnel",
+    "bpmUnit": "bpm",
+    "keyBack": "Effacer",
+    "keyNext": "Suivant",
+    "saveBtn": "Enregistrer",
+    "swapBtn": "Inverser SYS et DIA",
+    "undoBtn": "Annuler le dernier",
+    "doctorTitle": "Relevé sur 14 jours",
+    "avgAmTitle": "Moy. matin (14 j)",
+    "avgPmTitle": "Moy. soir (14 j)",
+    "colDate": "Date",
+    "colAm": "Matin",
+    "colPm": "Soir",
+    "manageBtn": "Gérer",
+    "manageDoneBtn": "Terminé",
+    "exportPngBtn": "Image 14 jours (PNG)",
+    "exportJsonBtn": "Exporter JSON",
+    "importJsonBtn": "Restaurer JSON",
+    "iosNotice": "Info : Safari sur iPhone/iPad peut effacer les données après 7 jours sans ouverture. Touchez « ? » pour l’ajouter à l’écran d’accueil ou exportez en JSON.",
+    "usageIntro": "Les trois lignes suivent votre tensiomètre de haut en bas : systolique, diastolique et pouls. Passez sur « Pour le médecin » en consultation.",
+    "privacyNote": "100% local et hors ligne : aucun compte, aucun envoi, aucune publicité.",
+    "warnOutOfRange": "Vérifiez qu’un chiffre n’a pas été ajouté ou oublié (SYS 40–280, DIA 25–200, Pouls 30–220).",
+    "warnSwapped": "SYS et DIA semblent inversées. Voulez-vous les échanger ?",
+    "warnOrder": "La systolique (SYS) doit être supérieure à la diastolique (DIA).",
+    "noticeElevated": "Valeur élevée. Reposez-vous assis 10 minutes avant de mesurer à nouveau.",
+    "noticeNormal": "Mesure prête à être enregistrée.",
+    "savedToast": "Mesure enregistrée.",
+    "undoneToast": "Dernière mesure annulée.",
+    "todaySummary": "Aujourd’hui : Matin {am} · Soir {pm}",
+    "notLogged": "Non saisi",
+    "countUnit": "{n} mesures",
+    "daysSpan": "14 derniers jours ({n} mesures)",
+    "emptyTable": "Aucune mesure sur les 14 derniers jours.",
+    "deleteBtn": "Supprimer",
+    "deletedToast": "Mesure supprimée.",
+    "pngSuccess": "Image PNG des 14 jours téléchargée.",
+    "pngFailed": "Impossible de créer l’image PNG.",
+    "jsonExported": "Sauvegarde JSON téléchargée.",
+    "jsonImported": "Restauration : {added} ajoutées, {skipped} ignorées.",
+    "jsonInvalid": "Fichier JSON invalide. Données conservées.",
+    "elevatedTag": "Élevée",
+    "pngHeaderTitle": "Carnet de tension · Relevé 14 jours",
+    "pngAvgAm": "Moy. matin",
+    "pngAvgPm": "Moy. soir",
+    "pngFooter": "100% local · Pour consultation médicale"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Blutdruck-Tagebuch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "tabRecord": "Eintragen",
+    "tabDoctor": "Für Arzt",
+    "periodAm": "Morgens",
+    "periodPm": "Abends",
+    "sysLabel": "Systolisch (SYS)",
+    "diaLabel": "Diastolisch (DIA)",
+    "pulseLabel": "Puls",
+    "pulseOptional": "Optional",
+    "bpmUnit": "S/min",
+    "keyBack": "Zurück",
+    "keyNext": "Weiter",
+    "saveBtn": "Messwert speichern",
+    "swapBtn": "SYS & DIA tauschen",
+    "undoBtn": "Letzten rückgängig",
+    "doctorTitle": "14-Tage-Blutdruckliste",
+    "avgAmTitle": "14-Tage-Schnitt morgens",
+    "avgPmTitle": "14-Tage-Schnitt abends",
+    "colDate": "Datum",
+    "colAm": "Morgens",
+    "colPm": "Abends",
+    "manageBtn": "Verwalten",
+    "manageDoneBtn": "Fertig",
+    "exportPngBtn": "14-Tage-Tabelle als PNG laden",
+    "exportJsonBtn": "JSON-Backup laden",
+    "importJsonBtn": "JSON wiederherstellen",
+    "iosNotice": "Hinweis: Safari auf iPhone/iPad kann Daten nach 7 Tagen ohne Nutzung löschen. Tippe auf „?“ zum Home-Bildschirm hinzufügen oder erstelle ein JSON-Backup.",
+    "usageIntro": "Die drei Zeilen entsprechen deinem Blutdruckmessgerät von oben nach unten: SYS, DIA und Puls. Beim Arzttermin einfach auf „Für Arzt“ wechseln.",
+    "privacyNote": "100% lokal und offline: keine Anmeldung, kein Upload, keine Werbung.",
+    "warnOutOfRange": "Bitte Ziffern prüfen, evtl. eine Stelle zu viel oder zu wenig (SYS 40–280, DIA 25–200, Puls 30–220).",
+    "warnSwapped": "SYS und DIA könnten vertauscht sein. Jetzt tauschen?",
+    "warnOrder": "Systolisch (SYS) muss höher als diastolisch (DIA) sein.",
+    "noticeElevated": "Wert etwas erhöht. Bitte 10 Minuten ruhig sitzen und erneut messen.",
+    "noticeNormal": "Werte bereit zum Speichern.",
+    "savedToast": "Messwert gespeichert.",
+    "undoneToast": "Letzter Eintrag entfernt.",
+    "todaySummary": "Heute: Morgens {am} · Abends {pm}",
+    "notLogged": "Noch kein Eintrag",
+    "countUnit": "{n} Werte",
+    "daysSpan": "Letzte 14 Tage ({n} Werte)",
+    "emptyTable": "Noch keine Einträge in den letzten 14 Tagen.",
+    "deleteBtn": "Löschen",
+    "deletedToast": "Eintrag gelöscht.",
+    "pngSuccess": "14-Tage-PNG heruntergeladen.",
+    "pngFailed": "PNG konnte nicht erstellt werden.",
+    "jsonExported": "JSON-Backup heruntergeladen.",
+    "jsonImported": "Wiederhergestellt: {added} neu, {skipped} übersprungen.",
+    "jsonInvalid": "Ungültige JSON-Datei. Daten unverändert.",
+    "elevatedTag": "Erhöht",
+    "pngHeaderTitle": "Blutdruck-Tagebuch · 14-Tage-Übersicht",
+    "pngAvgAm": "Schnitt morgens",
+    "pngAvgPm": "Schnitt abends",
+    "pngFooter": "100% lokal gespeichert · Für das Arztgespräch"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Diario pressione",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "tabRecord": "Registra",
+    "tabDoctor": "Per il medico",
+    "periodAm": "Mattina",
+    "periodPm": "Sera",
+    "sysLabel": "Sistolica (Massima)",
+    "diaLabel": "Diastolica (Minima)",
+    "pulseLabel": "Battiti",
+    "pulseOptional": "Facoltativo",
+    "bpmUnit": "bpm",
+    "keyBack": "Canc",
+    "keyNext": "Avanti",
+    "saveBtn": "Salva misura",
+    "swapBtn": "Scambia SYS e DIA",
+    "undoBtn": "Annulla ultima",
+    "doctorTitle": "Diario 14 giorni (Medico)",
+    "avgAmTitle": "Media mattina (14 gg)",
+    "avgPmTitle": "Media sera (14 gg)",
+    "colDate": "Data",
+    "colAm": "Mattina",
+    "colPm": "Sera",
+    "manageBtn": "Gestisci",
+    "manageDoneBtn": "Fatto",
+    "exportPngBtn": "Scarica tabella 14 giorni (PNG)",
+    "exportJsonBtn": "Esporta backup JSON",
+    "importJsonBtn": "Ripristina JSON",
+    "iosNotice": "Nota: Safari su iPhone/iPad può cancellare i dati dopo 7 giorni di inattività. Tocca «?» per aggiungere alla schermata Home o esporta un backup JSON.",
+    "usageIntro": "Le tre righe seguono dall’alto in basso il misuratore: sistolica, diastolica e battiti. Passa a «Per il medico» durante la visita.",
+    "privacyNote": "100% locale e offline: nessun account, nessun invio dati, nessuna pubblicità.",
+    "warnOutOfRange": "Controlla di non aver digitato una cifra in più o in meno (SYS 40–280, DIA 25–200, Battiti 30–220).",
+    "warnSwapped": "Massima e minima sembrano invertite. Vuoi scambiarle?",
+    "warnOrder": "La sistolica (SYS) deve superare la diastolica (DIA).",
+    "noticeElevated": "Valore alto. Siediti, riposa 10 minuti e ripeti la misura.",
+    "noticeNormal": "Misura pronta da salvare.",
+    "savedToast": "Misura salvata.",
+    "undoneToast": "Ultima misura rimossa.",
+    "todaySummary": "Oggi: Mattina {am} · Sera {pm}",
+    "notLogged": "Non registrato",
+    "countUnit": "{n} misure",
+    "daysSpan": "Ultimi 14 giorni ({n} misure)",
+    "emptyTable": "Nessuna misura negli ultimi 14 giorni.",
+    "deleteBtn": "Elimina",
+    "deletedToast": "Misura eliminata.",
+    "pngSuccess": "Immagine PNG 14 giorni scaricata.",
+    "pngFailed": "Impossibile generare l’immagine PNG.",
+    "jsonExported": "Backup JSON scaricato.",
+    "jsonImported": "Ripristino: {added} aggiunte, {skipped} ignorate.",
+    "jsonInvalid": "File JSON non valido. Dati invariati.",
+    "elevatedTag": "Alta",
+    "pngHeaderTitle": "Diario pressione · Riepilogo 14 giorni",
+    "pngAvgAm": "Media mattina",
+    "pngAvgPm": "Media sera",
+    "pngFooter": "100% locale · Per visita medica"
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Дневник давления",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "tabRecord": "Запись",
+    "tabDoctor": "Для врача",
+    "periodAm": "Утро",
+    "periodPm": "Вечер",
+    "sysLabel": "Верхнее (SYS)",
+    "diaLabel": "Нижнее (DIA)",
+    "pulseLabel": "Пульс",
+    "pulseOptional": "Необязательно",
+    "bpmUnit": "уд/мин",
+    "keyBack": "Стереть",
+    "keyNext": "Далее",
+    "saveBtn": "Сохранить",
+    "swapBtn": "Поменять SYS и DIA",
+    "undoBtn": "Отменить последнюю",
+    "doctorTitle": "Дневник за 14 дней",
+    "avgAmTitle": "Среднее утро (14 дн.)",
+    "avgPmTitle": "Средний вечер (14 дн.)",
+    "colDate": "Дата",
+    "colAm": "Утро",
+    "colPm": "Вечер",
+    "manageBtn": "Правка",
+    "manageDoneBtn": "Готово",
+    "exportPngBtn": "Скачать таблицу за 14 дней (PNG)",
+    "exportJsonBtn": "Экспорт JSON",
+    "importJsonBtn": "Восстановить JSON",
+    "iosNotice": "Совет: Safari на iPhone/iPad может очищать данные через 7 дней без открытия. Нажмите «?» и добавьте на экран «Домой» или сохраните JSON.",
+    "usageIntro": "Три строки сверху вниз повторяют экран тонометра: верхнее, нижнее и пульс. На приёме откройте вкладку «Для врача».",
+    "privacyNote": "100% локально и офлайн: без регистрации, загрузки на сервер и рекламы.",
+    "warnOutOfRange": "Проверьте, не нажата ли лишняя цифра (SYS 40–280, DIA 25–200, пульс 30–220).",
+    "warnSwapped": "Возможно, верхнее и нижнее давление перепутаны местами. Поменять?",
+    "warnOrder": "Верхнее давление (SYS) должно быть больше нижнего (DIA).",
+    "noticeElevated": "Показатели повышены. Посидите спокойно 10 минут и измерьте снова.",
+    "noticeNormal": "Данные заполнены и готовы к сохранению.",
+    "savedToast": "Запись сохранена.",
+    "undoneToast": "Последняя запись отменена.",
+    "todaySummary": "Сегодня: Утро {am} · Вечер {pm}",
+    "notLogged": "Нет записи",
+    "countUnit": "{n} зап.",
+    "daysSpan": "За 14 дней ({n} зап.)",
+    "emptyTable": "За последние 14 дней записей пока нет.",
+    "deleteBtn": "Удалить",
+    "deletedToast": "Запись удалена.",
+    "pngSuccess": "Таблица PNG за 14 дней скачана.",
+    "pngFailed": "Не удалось создать PNG.",
+    "jsonExported": "Резервная копия JSON скачана.",
+    "jsonImported": "Восстановлено: {added} добавлено, {skipped} пропущено.",
+    "jsonInvalid": "Неверный формат JSON. Данные сохранены без изменений.",
+    "elevatedTag": "Выше",
+    "pngHeaderTitle": "Дневник давления · Сводка за 14 дней",
+    "pngAvgAm": "Среднее утро",
+    "pngAvgPm": "Средний вечер",
+    "pngFooter": "Хранится локально · Для врача"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Tansiyon defteri",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "tabRecord": "Kaydet",
+    "tabDoctor": "Doktor için",
+    "periodAm": "Sabah",
+    "periodPm": "Akşam",
+    "sysLabel": "Büyük (SYS)",
+    "diaLabel": "Küçük (DIA)",
+    "pulseLabel": "Nabız",
+    "pulseOptional": "İsteğe bağlı",
+    "bpmUnit": "atım",
+    "keyBack": "Sil",
+    "keyNext": "Sonraki",
+    "saveBtn": "Ölçümü kaydet",
+    "swapBtn": "SYS ve DIA değiştir",
+    "undoBtn": "Son kaydı geri al",
+    "doctorTitle": "14 Günlük Tansiyon Tablosu",
+    "avgAmTitle": "14 Gün Sabah Ort.",
+    "avgPmTitle": "14 Gün Akşam Ort.",
+    "colDate": "Tarih",
+    "colAm": "Sabah",
+    "colPm": "Akşam",
+    "manageBtn": "Düzenle",
+    "manageDoneBtn": "Bitti",
+    "exportPngBtn": "14 Günlük Tablo İndir (PNG)",
+    "exportJsonBtn": "JSON Yedeği İndir",
+    "importJsonBtn": "JSON Geri Yükle",
+    "iosNotice": "Not: iPhone/iPad Safari 7 gün açılmazsa verileri silebilir. “?” simgesinden Ana Ekrana ekleyin veya JSON yedeği alın.",
+    "usageIntro": "Üç satır tansiyon aletinizle üstten alta aynı sıradadır: büyük, küçük ve nabız. Muayenede “Doktor için” sekmesini açın.",
+    "privacyNote": "100% yerel ve çevrimdışı: hesap yok, yükleme yok, reklam yok.",
+    "warnOutOfRange": "Eksik veya fazla rakam girmediğinizden emin olun (SYS 40–280, DIA 25–200, Nabız 30–220).",
+    "warnSwapped": "Büyük ve küçük tansiyon yer değiştirmiş olabilir. Değiştirilsin mi?",
+    "warnOrder": "Büyük tansiyon (SYS), küçük tansiyondan (DIA) yüksek olmalıdır.",
+    "noticeElevated": "Değer yüksek. 10 dakika oturup dinlendikten sonra tekrar ölçün.",
+    "noticeNormal": "Ölçüm kaydetmeye hazır.",
+    "savedToast": "Ölçüm kaydedildi.",
+    "undoneToast": "Son kayıt geri alındı.",
+    "todaySummary": "Bugün: Sabah {am} · Akşam {pm}",
+    "notLogged": "Kayıt yok",
+    "countUnit": "{n} ölçüm",
+    "daysSpan": "Son 14 gün ({n} ölçüm)",
+    "emptyTable": "Son 14 günde henüz kayıt yok.",
+    "deleteBtn": "Sil",
+    "deletedToast": "Kayıt silindi.",
+    "pngSuccess": "14 günlük PNG tablosu indirildi.",
+    "pngFailed": "PNG görüntüsü oluşturulamadı.",
+    "jsonExported": "JSON yedeği indirildi.",
+    "jsonImported": "Geri yüklendi: {added} eklendi, {skipped} atlandı.",
+    "jsonInvalid": "Geçersiz JSON dosyası. Veriler korundu.",
+    "elevatedTag": "Yüksek",
+    "pngHeaderTitle": "Tansiyon defteri · 14 Günlük Özet",
+    "pngAvgAm": "Sabah Ort.",
+    "pngAvgPm": "Akşam Ort.",
+    "pngFooter": "100% cihazda saklanır · Muayene için"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "سجل ضغط الدم",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "tabRecord": "تسجيل",
+    "tabDoctor": "للعرض للطبيب",
+    "periodAm": "صباحًا",
+    "periodPm": "مساءً",
+    "sysLabel": "الانقباضي (العالي)",
+    "diaLabel": "الانبساطي (الواطي)",
+    "pulseLabel": "النبض",
+    "pulseOptional": "اختياري",
+    "bpmUnit": "نبضة/د",
+    "keyBack": "حذف",
+    "keyNext": "التالي",
+    "saveBtn": "حفظ القراءة",
+    "swapBtn": "تبديل العالي والواطي",
+    "undoBtn": "تراجع عن الأخيرة",
+    "doctorTitle": "سجل 14 يومًا (للطبيب)",
+    "avgAmTitle": "متوسط الصباح (14 يومًا)",
+    "avgPmTitle": "متوسط المساء (14 يومًا)",
+    "colDate": "التاريخ",
+    "colAm": "صباحًا",
+    "colPm": "مساءً",
+    "manageBtn": "إدارة",
+    "manageDoneBtn": "تم",
+    "exportPngBtn": "حفظ جدول 14 يومًا (PNG)",
+    "exportJsonBtn": "تصدير نسخة JSON",
+    "importJsonBtn": "استعادة JSON",
+    "iosNotice": "تنبيه: قد يمسح Safari على iPhone/iPad البيانات بعد 7 أيام دون فتح. اضغط «؟» للإضافة إلى الشاشة الرئيسية أو صدّر نسخة JSON.",
+    "usageIntro": "تتطابق الخانات الثلاث من الأعلى للأسفل مع شاشة جهاز الضغط: العالي، الواطي، والنبض. افتح «للعرض للطبيب» أثناء الزيارة.",
+    "privacyNote": "محلي 100% دون اتصال: بدون حسابات أو رفع بيانات أو إعلانات.",
+    "warnOutOfRange": "تأكد من عدم إدخال رقم زائد أو ناقص (العالي 40–280، الواطي 25–200، النبض 30–220).",
+    "warnSwapped": "يبدو أن العالي والواطي معكوسان. هل تريد تبديلهما؟",
+    "warnOrder": "يجب أن يكون الضغط الانقباضي أعلى من الانبساطي.",
+    "noticeElevated": "القراءة مرتفعة. اجلس بهدوء 10 دقائق ثم أعد القياس.",
+    "noticeNormal": "القراءة جاهزة للحفظ.",
+    "savedToast": "تم حفظ القراءة.",
+    "undoneToast": "تم التراجع عن آخر قراءة.",
+    "todaySummary": "اليوم: صباحًا {am} · مساءً {pm}",
+    "notLogged": "غير مسجل",
+    "countUnit": "{n} قراءات",
+    "daysSpan": "آخر 14 يومًا ({n} قراءات)",
+    "emptyTable": "لا توجد قراءات في آخر 14 يومًا.",
+    "deleteBtn": "حذف",
+    "deletedToast": "تم حذف القراءة.",
+    "pngSuccess": "تم تنزيل صورة PNG لـ 14 يومًا.",
+    "pngFailed": "تعذر إنشاء صورة PNG.",
+    "jsonExported": "تم تنزيل نسخة JSON الاحتياطية.",
+    "jsonImported": "تمت الاستعادة: أضيفت {added} وتُخطيت {skipped}.",
+    "jsonInvalid": "ملف JSON غير صالح. تم الحفاظ على السجلات.",
+    "elevatedTag": "مرتفع",
+    "pngHeaderTitle": "سجل ضغط الدم · ملخص 14 يومًا",
+    "pngAvgAm": "متوسط الصباح",
+    "pngAvgPm": "متوسط المساء",
+    "pngFooter": "محفوظ محليًا 100% · للمراجعة الطبية"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "रक्तचाप डायरी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "tabRecord": "दर्ज करें",
+    "tabDoctor": "डॉक्टर के लिए",
+    "periodAm": "सुबह",
+    "periodPm": "शाम",
+    "sysLabel": "ऊपरी (SYS)",
+    "diaLabel": "निचला (DIA)",
+    "pulseLabel": "नब्ज़",
+    "pulseOptional": "वैकल्पिक",
+    "bpmUnit": "प्रति मि.",
+    "keyBack": "हटाएँ",
+    "keyNext": "अगला",
+    "saveBtn": "रीडिंग सहेजें",
+    "swapBtn": "SYS और DIA बदलें",
+    "undoBtn": "पिछली हटाएँ",
+    "doctorTitle": "14 दिनों का रक्तचाप चार्ट",
+    "avgAmTitle": "14 दिन सुबह औसत",
+    "avgPmTitle": "14 दिन शाम औसत",
+    "colDate": "तारीख",
+    "colAm": "सुबह",
+    "colPm": "शाम",
+    "manageBtn": "प्रबंधित करें",
+    "manageDoneBtn": "हो गया",
+    "exportPngBtn": "14 दिन का चार्ट PNG सहेजें",
+    "exportJsonBtn": "JSON बैकअप सहेजें",
+    "importJsonBtn": "JSON पुनर्स्थापित करें",
+    "iosNotice": "सलाह: iPhone/iPad पर Safari 7 दिन न खुलने पर डेटा हटा सकता है। ऊपर “?” से होम स्क्रीन पर जोड़ें या JSON बैकअप रखें।",
+    "usageIntro": "तीनों खाने ऊपर से नीचे आपकी बीपी मशीन से मेल खाते हैं: ऊपरी, निचला और नब्ज़। डॉक्टर को दिखाने के लिए “डॉक्टर के लिए” खोलें।",
+    "privacyNote": "100% डिवाइस में सुरक्षित, कोई खाता या अपलोड नहीं।",
+    "warnOutOfRange": "अंक जाँच लें, कहीं ज़्यादा या कम तो नहीं दब गया (SYS 40–280, DIA 25–200, नब्ज़ 30–220)।",
+    "warnSwapped": "ऊपरी और निचला मान उल्टा लग रहा है। क्या इन्हें बदल दें?",
+    "warnOrder": "ऊपरी मान (SYS) निचले (DIA) से अधिक होना चाहिए।",
+    "noticeElevated": "मान थोड़ा बढ़ा है। कृपया 10 मिनट आराम से बैठकर दोबारा मापें।",
+    "noticeNormal": "रीडिंग सहेजने के लिए तैयार है।",
+    "savedToast": "रीडिंग सहेजी गई।",
+    "undoneToast": "पिछली रीडिंग हटाई गई।",
+    "todaySummary": "आज: सुबह {am} · शाम {pm}",
+    "notLogged": "दर्ज नहीं",
+    "countUnit": "{n} रीडिंग",
+    "daysSpan": "पिछले 14 दिन ({n} रीडिंग)",
+    "emptyTable": "पिछले 14 दिनों में कोई रीडिंग नहीं है।",
+    "deleteBtn": "हटाएँ",
+    "deletedToast": "रीडिंग हटाई गई।",
+    "pngSuccess": "14 दिन का PNG चार्ट डाउनलोड हो गया।",
+    "pngFailed": "PNG छवि नहीं बन सकी।",
+    "jsonExported": "JSON बैकअप डाउनलोड हो गया।",
+    "jsonImported": "बैकअप जुड़ा: {added} नई, {skipped} छोड़ी गईं।",
+    "jsonInvalid": "JSON फ़ाइल सही नहीं है। डेटा सुरक्षित है।",
+    "elevatedTag": "बढ़ा",
+    "pngHeaderTitle": "रक्तचाप डायरी · 14 दिन का विवरण",
+    "pngAvgAm": "सुबह औसत",
+    "pngAvgPm": "शाम औसत",
+    "pngFooter": "100% स्थानीय डेटा · डॉक्टर परामर्श हेतु"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "রক্তচাপ খাতা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "tabRecord": "লিখুন",
+    "tabDoctor": "ডাক্তারের জন্য",
+    "periodAm": "সকাল",
+    "periodPm": "রাত",
+    "sysLabel": "উপরের চাপ (SYS)",
+    "diaLabel": "নিচের চাপ (DIA)",
+    "pulseLabel": "নাড়ি",
+    "pulseOptional": "ঐচ্ছিক",
+    "bpmUnit": "বার/মি.",
+    "keyBack": "মুছুন",
+    "keyNext": "পরবর্তী",
+    "saveBtn": "তথ্য সংরক্ষণ",
+    "swapBtn": "SYS ও DIA বদলান",
+    "undoBtn": "শেষটি বাতিল",
+    "doctorTitle": "১৪ দিনের রক্তচাপ তালিকা",
+    "avgAmTitle": "১৪ দিন সকালের গড়",
+    "avgPmTitle": "১৪ দিন রাতের গড়",
+    "colDate": "তারিখ",
+    "colAm": "সকাল",
+    "colPm": "রাত",
+    "manageBtn": "সাজান",
+    "manageDoneBtn": "শেষ",
+    "exportPngBtn": "১৪ দিনের তালিকা ডাউনলোড (PNG)",
+    "exportJsonBtn": "JSON ব্যাকআপ সংরক্ষণ",
+    "importJsonBtn": "JSON পুনরুদ্ধার",
+    "iosNotice": "পরামর্শ: iPhone/iPad-এ Safari ৭ দিন না খুললে তথ্য মুছতে পারে। উপরে “?” থেকে হোম স্ক্রিনে যোগ করুন বা JSON ব্যাকআপ রাখুন।",
+    "usageIntro": "উপর থেকে নিচে তিনটি ঘর মেশিনের পর্দার মতোই সাজানো: SYS, DIA ও নাড়ি। ডাক্তারের কাছে গেলে “ডাক্তারের জন্য” ট্যাব দেখান।",
+    "privacyNote": "১০০% আপনার ফোনেই থাকে; কোনো অ্যাকাউন্ট বা আপলোড নেই।",
+    "warnOutOfRange": "সংখ্যাগুলো ঠিক আছে কিনা দেখুন (SYS ৪০–২৮০, DIA ২৫–২০০, নাড়ি ৩০–২২০)।",
+    "warnSwapped": "উপরের ও নিচের চাপ উল্টো হয়ে থাকতে পারে। বদলে দেব?",
+    "warnOrder": "উপরের চাপ (SYS) নিচের চাপের (DIA) চেয়ে বেশি হতে হবে।",
+    "noticeElevated": "মান কিছুটা বেশি। ১০ মিনিট চুপচাপ বসে বিশ্রাম নিয়ে আবার মাপুন।",
+    "noticeNormal": "মান লেখা হয়েছে, নিচের বোতামে সংরক্ষণ করুন।",
+    "savedToast": "তথ্য সংরক্ষিত হয়েছে।",
+    "undoneToast": "শেষ তথ্য বাতিল করা হয়েছে।",
+    "todaySummary": "আজ: সকাল {am} · রাত {pm}",
+    "notLogged": "লেখা হয়নি",
+    "countUnit": "{n} বার",
+    "daysSpan": "গত ১৪ দিন (মোট {n}টি)",
+    "emptyTable": "গত ১৪ দিনে কোনো তথ্য নেই।",
+    "deleteBtn": "মুছুন",
+    "deletedToast": "তথ্য মুছে ফেলা হয়েছে।",
+    "pngSuccess": "১৪ দিনের PNG ছবি ডাউনলোড হয়েছে।",
+    "pngFailed": "PNG ছবি তৈরি করা যায়নি।",
+    "jsonExported": "JSON ব্যাকআপ ডাউনলোড হয়েছে।",
+    "jsonImported": "পুনরুদ্ধার: {added}টি যোগ, {skipped}টি বাদ।",
+    "jsonInvalid": "সঠিক JSON ফাইল নয়। আগের তথ্য অপরিবর্তিত।",
+    "elevatedTag": "বেশি",
+    "pngHeaderTitle": "রক্তচাপ খাতা · ১৪ দিনের তালিকা",
+    "pngAvgAm": "সকাল গড়",
+    "pngAvgPm": "রাত গড়",
+    "pngFooter": "১০০% স্থানীয় সংরক্ষণ · ডাক্তারের পরামর্শের জন্য"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Catatan tensi",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "tabRecord": "Catat",
+    "tabDoctor": "Untuk dokter",
+    "periodAm": "Pagi",
+    "periodPm": "Malam",
+    "sysLabel": "Sistolik (Atas)",
+    "diaLabel": "Diastolik (Bawah)",
+    "pulseLabel": "Nadi",
+    "pulseOptional": "Opsional",
+    "bpmUnit": "dpm",
+    "keyBack": "Hapus",
+    "keyNext": "Lanjut",
+    "saveBtn": "Simpan catatan",
+    "swapBtn": "Tukar SYS & DIA",
+    "undoBtn": "Batalkan terakhir",
+    "doctorTitle": "Catatan Tensi 14 Hari",
+    "avgAmTitle": "Rata-rata Pagi (14 hr)",
+    "avgPmTitle": "Rata-rata Malam (14 hr)",
+    "colDate": "Tanggal",
+    "colAm": "Pagi",
+    "colPm": "Malam",
+    "manageBtn": "Kelola",
+    "manageDoneBtn": "Selesai",
+    "exportPngBtn": "Simpan Tabel 14 Hari (PNG)",
+    "exportJsonBtn": "Ekspor Cadangan JSON",
+    "importJsonBtn": "Pulihkan JSON",
+    "iosNotice": "Info: Safari di iPhone/iPad dapat menghapus data setelah 7 hari tidak dibuka. Ketuk “?” untuk tambah ke Layar Utama atau ekspor cadangan JSON.",
+    "usageIntro": "Tiga baris mengikuti layar tensimeter dari atas ke bawah: sistolik, diastolik, dan nadi. Buka tab “Untuk dokter” saat kontrol.",
+    "privacyNote": "100% lokal & offline: tanpa akun, tanpa unggah data, tanpa iklan.",
+    "warnOutOfRange": "Periksa kembali angka, mungkin ada salah tekan (SYS 40–280, DIA 25–200, Nadi 30–220).",
+    "warnSwapped": "Sistolik dan diastolik tampak tertukar. Tukar sekarang?",
+    "warnOrder": "Sistolik (SYS) harus lebih tinggi daripada diastolik (DIA).",
+    "noticeElevated": "Nilai agak tinggi. Duduk santai 10 menit lalu ukur ulang.",
+    "noticeNormal": "Angka siap disimpan.",
+    "savedToast": "Catatan tersimpan.",
+    "undoneToast": "Catatan terakhir dibatalkan.",
+    "todaySummary": "Hari ini: Pagi {am} · Malam {pm}",
+    "notLogged": "Belum ada",
+    "countUnit": "{n} kali",
+    "daysSpan": "14 hari terakhir ({n} catatan)",
+    "emptyTable": "Belum ada catatan dalam 14 hari terakhir.",
+    "deleteBtn": "Hapus",
+    "deletedToast": "Catatan dihapus.",
+    "pngSuccess": "Gambar PNG 14 hari diunduh.",
+    "pngFailed": "Gagal membuat gambar PNG.",
+    "jsonExported": "Cadangan JSON diunduh.",
+    "jsonImported": "Dipulihkan: {added} ditambah, {skipped} dilewati.",
+    "jsonInvalid": "Format JSON tidak valid. Data tetap aman.",
+    "elevatedTag": "Tinggi",
+    "pngHeaderTitle": "Catatan tensi · Ringkasan 14 Hari",
+    "pngAvgAm": "Rata-rata pagi",
+    "pngAvgPm": "Rata-rata malam",
+    "pngFooter": "100% lokal · Untuk konsultasi dokter"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Sổ huyết áp chữ lớn",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "tabRecord": "Ghi số đo",
+    "tabDoctor": "Cho bác sĩ xem",
+    "periodAm": "Buổi sáng",
+    "periodPm": "Buổi tối",
+    "sysLabel": "Tâm thu (Trên)",
+    "diaLabel": "Tâm trương (Dưới)",
+    "pulseLabel": "Nhịp tim",
+    "pulseOptional": "Tùy chọn",
+    "bpmUnit": "nhịp/p",
+    "keyBack": "Xóa",
+    "keyNext": "Tiếp",
+    "saveBtn": "Lưu kết quả",
+    "swapBtn": "Đổi chỗ SYS & DIA",
+    "undoBtn": "Hoàn tác lần vừa lưu",
+    "doctorTitle": "Bảng huyết áp 14 ngày",
+    "avgAmTitle": "TB sáng (14 ngày)",
+    "avgPmTitle": "TB tối (14 ngày)",
+    "colDate": "Ngày",
+    "colAm": "Sáng",
+    "colPm": "Tối",
+    "manageBtn": "Quản lý",
+    "manageDoneBtn": "Xong",
+    "exportPngBtn": "Tải bảng 14 ngày (PNG)",
+    "exportJsonBtn": "Xuất sao lưu JSON",
+    "importJsonBtn": "Khôi phục JSON",
+    "iosNotice": "Lưu ý: Safari trên iPhone/iPad có thể xóa dữ liệu nếu không mở quá 7 ngày. Hãy chạm “?” để thêm vào MH chính hoặc sao lưu JSON.",
+    "usageIntro": "Ba ô xếp từ trên xuống dưới giống màn hình máy đo huyết áp: tâm thu, tâm trương và nhịp tim. Khi đi khám hãy chuyển sang “Cho bác sĩ xem”.",
+    "privacyNote": "Lưu 100% trên máy, ngoại tuyến, không tài khoản, không tải lên.",
+    "warnOutOfRange": "Vui lòng kiểm tra lại số đo (SYS 40–280, DIA 25–200, Nhịp 30–220).",
+    "warnSwapped": "Có vẻ chỉ số trên và dưới bị nhập ngược. Đổi chỗ ngay?",
+    "warnOrder": "Huyết áp tâm thu (SYS) phải cao hơn tâm trương (DIA).",
+    "noticeElevated": "Chỉ số hơi cao. Hãy ngồi nghỉ yên 10 phút rồi đo lại.",
+    "noticeNormal": "Đã nhập xong, bấm Lưu bên dưới.",
+    "savedToast": "Đã lưu số đo.",
+    "undoneToast": "Đã hoàn tác số đo vừa lưu.",
+    "todaySummary": "Hôm nay: Sáng {am} · Tối {pm}",
+    "notLogged": "Chưa ghi",
+    "countUnit": "{n} lần",
+    "daysSpan": "14 ngày qua ({n} lần đo)",
+    "emptyTable": "Chưa có số đo nào trong 14 ngày qua.",
+    "deleteBtn": "Xóa",
+    "deletedToast": "Đã xóa một số đo.",
+    "pngSuccess": "Đã tải ảnh PNG 14 ngày.",
+    "pngFailed": "Không tạo được ảnh PNG.",
+    "jsonExported": "Đã tải tệp sao lưu JSON.",
+    "jsonImported": "Đã khôi phục: thêm {added}, bỏ qua {skipped}.",
+    "jsonInvalid": "Tệp JSON không hợp lệ. Dữ liệu cũ được giữ nguyên.",
+    "elevatedTag": "Cao",
+    "pngHeaderTitle": "Sổ huyết áp · Bảng 14 ngày",
+    "pngAvgAm": "TB sáng",
+    "pngAvgPm": "TB tối",
+    "pngFooter": "Lưu 100% tại máy · Tham khảo khi khám"
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "สมุดบันทึกความดัน",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "tabRecord": "จดความดัน",
+    "tabDoctor": "ให้หมอดู",
+    "periodAm": "เช้า",
+    "periodPm": "เย็น",
+    "sysLabel": "ความดันตัวบน (SYS)",
+    "diaLabel": "ความดันตัวล่าง (DIA)",
+    "pulseLabel": "ชีพจร",
+    "pulseOptional": "ไม่บังคับ",
+    "bpmUnit": "ครั้ง/นาที",
+    "keyBack": "ลบ",
+    "keyNext": "ถัดไป",
+    "saveBtn": "บันทึกค่านี้",
+    "swapBtn": "สลับค่าบน-ล่าง",
+    "undoBtn": "ยกเลิกล่าสุด",
+    "doctorTitle": "ตารางความดัน 14 วัน",
+    "avgAmTitle": "เฉลี่ยช่วงเช้า 14 วัน",
+    "avgPmTitle": "เฉลี่ยช่วงเย็น 14 วัน",
+    "colDate": "วันที่",
+    "colAm": "เช้า",
+    "colPm": "เย็น",
+    "manageBtn": "จัดการ",
+    "manageDoneBtn": "เสร็จสิ้น",
+    "exportPngBtn": "บันทึกภาพตาราง 14 วัน (PNG)",
+    "exportJsonBtn": "ส่งออกไฟล์สำรอง JSON",
+    "importJsonBtn": "กู้คืน JSON",
+    "iosNotice": "คำแนะนำ: Safari บน iPhone/iPad อาจล้างข้อมูลหากไม่เปิดเกิน 7 วัน แตะ “?” เพื่อเพิ่มลงหน้าจอโฮม หรือสำรองไฟล์ JSON ไว้",
+    "usageIntro": "ช่องทั้งสามเรียงจากบนลงล่างตรงกับหน้าจอเครื่องวัดความดัน: ตัวบน ตัวล่าง และชีพจร เมื่อไปพบแพทย์ให้สลับไปหน้า “ให้หมอดู”",
+    "privacyNote": "เก็บข้อมูลในเครื่อง 100% ไม่อัปโหลด ไม่ต้องสมัคร และไม่มีโฆษณา",
+    "warnOutOfRange": "โปรดตรวจตัวเลขอีกครั้ง เผื่อกดเกินหรือขาด (SYS 40–280, DIA 25–200, ชีพจร 30–220)",
+    "warnSwapped": "ค่าบนและค่าล่างอาจสลับกัน ต้องการสลับตอนนี้หรือไม่?",
+    "warnOrder": "ค่าความดันตัวบน (SYS) ต้องสูงกว่าตัวล่าง (DIA)",
+    "noticeElevated": "ค่าค่อนข้างสูง แนะนำให้นั่งพักนิ่ง ๆ 10 นาทีแล้ววัดใหม่อีกครั้ง",
+    "noticeNormal": "กรอกครบแล้ว กดบันทึกด้านล่างได้",
+    "savedToast": "บันทึกเรียบร้อย",
+    "undoneToast": "ยกเลิกรายการล่าสุดแล้ว",
+    "todaySummary": "วันนี้: เช้า {am} · เย็น {pm}",
+    "notLogged": "ยังไม่บันทึก",
+    "countUnit": "{n} ครั้ง",
+    "daysSpan": "14 วันล่าสุด ({n} รายการ)",
+    "emptyTable": "ยังไม่มีข้อมูลในช่วง 14 วันที่ผ่านมา",
+    "deleteBtn": "ลบ",
+    "deletedToast": "ลบรายการแล้ว",
+    "pngSuccess": "ดาวน์โหลดภาพ PNG 14 วันแล้ว",
+    "pngFailed": "ไม่สามารถสร้างภาพ PNG ได้",
+    "jsonExported": "ดาวน์โหลดไฟล์สำรอง JSON แล้ว",
+    "jsonImported": "กู้คืนแล้ว: เพิ่ม {added} ข้าม {skipped}",
+    "jsonInvalid": "ไฟล์ JSON ไม่ถูกต้อง ข้อมูลเดิมยังอยู่ครบ",
+    "elevatedTag": "สูง",
+    "pngHeaderTitle": "สมุดบันทึกความดัน · สรุป 14 วัน",
+    "pngAvgAm": "เฉลี่ยเช้า",
+    "pngAvgPm": "เฉลี่ยเย็น",
+    "pngFooter": "เก็บในเครื่อง 100% · สำหรับปรึกษาแพทย์"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const SCHEMA_VERSION = 1;
+const STORAGE_KEY = 'bpLogbook.entries.v1';
+const PREF_KEY = 'bpLogbook.language';
+
+const BOUNDS = {
+  sysMin: 40, sysMax: 280, sysDefault: 120,
+  diaMin: 25, diaMax: 200, diaDefault: 80,
+  pulseMin: 30, pulseMax: 220, pulseDefault: 72
+};
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function localDateKey(input = new Date()) {
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return '1970-01-01';
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function defaultPeriod(date = new Date()) {
+  const h = date.getHours();
+  return h >= 4 && h < 16 ? 'am' : 'pm';
+}
+
+function parseIntField(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  if (!/^\d{1,4}$/.test(s)) return NaN;
+  return Number(s);
+}
+
+function validateReading(input) {
+  const sys = parseIntField(input?.sys);
+  const dia = parseIntField(input?.dia);
+  const pulse = parseIntField(input?.pulse);
+
+  if (sys === null && dia === null && pulse === null) {
+    return { ok: false, status: 'empty', canSave: false, swappedSuggestion: null, messageKey: '' };
+  }
+  if (Number.isNaN(sys) || Number.isNaN(dia) || Number.isNaN(pulse)) {
+    return { ok: false, status: 'outOfRange', canSave: false, swappedSuggestion: null, messageKey: 'warnOutOfRange' };
+  }
+  if (sys !== null && (sys < BOUNDS.sysMin || sys > BOUNDS.sysMax)) {
+    return { ok: false, status: 'outOfRange', canSave: false, swappedSuggestion: null, messageKey: 'warnOutOfRange' };
+  }
+  if (dia !== null && (dia < BOUNDS.diaMin || dia > BOUNDS.diaMax)) {
+    return { ok: false, status: 'outOfRange', canSave: false, swappedSuggestion: null, messageKey: 'warnOutOfRange' };
+  }
+  if (pulse !== null && (pulse < BOUNDS.pulseMin || pulse > BOUNDS.pulseMax)) {
+    return { ok: false, status: 'outOfRange', canSave: false, swappedSuggestion: null, messageKey: 'warnOutOfRange' };
+  }
+  if (sys === null || dia === null) {
+    return { ok: false, status: 'incomplete', canSave: false, swappedSuggestion: null, messageKey: '' };
+  }
+  if (sys <= dia) {
+    const canSwap = dia >= BOUNDS.sysMin && dia <= BOUNDS.sysMax && sys >= BOUNDS.diaMin && sys <= BOUNDS.diaMax && dia > sys;
+    if (canSwap) {
+      return {
+        ok: false,
+        status: 'swapped',
+        canSave: false,
+        swappedSuggestion: { sys: dia, dia: sys },
+        messageKey: 'warnSwapped'
+      };
+    }
+    return { ok: false, status: 'invalidOrder', canSave: false, swappedSuggestion: null, messageKey: 'warnOrder' };
+  }
+  if (sys >= 140 || dia >= 90) {
+    return { ok: true, status: 'elevated', canSave: true, swappedSuggestion: null, messageKey: 'noticeElevated' };
+  }
+  return { ok: true, status: 'normal', canSave: true, swappedSuggestion: null, messageKey: 'noticeNormal' };
+}
+
+function normalizeEntry(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  const ts = Number(item.ts);
+  const sys = Number(item.sys);
+  const dia = Number(item.dia);
+  const pulse = item.pulse === null || item.pulse === undefined || item.pulse === '' ? null : Number(item.pulse);
+  const period = item.period === 'am' || item.period === 'pm' ? item.period : null;
+  if (!Number.isSafeInteger(ts) || ts <= 0) return null;
+  if (!Number.isInteger(sys) || sys < BOUNDS.sysMin || sys > BOUNDS.sysMax) return null;
+  if (!Number.isInteger(dia) || dia < BOUNDS.diaMin || dia > BOUNDS.diaMax) return null;
+  if (sys <= dia) return null;
+  if (pulse !== null && (!Number.isInteger(pulse) || pulse < BOUNDS.pulseMin || pulse > BOUNDS.pulseMax)) return null;
+  if (!period) return null;
+  const date = typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
+    ? item.date
+    : localDateKey(ts);
+  const id = typeof item.id === 'string' && item.id.trim()
+    ? item.id.trim().slice(0, 64)
+    : `${ts}-${sys}-${dia}-${period}`;
+  return { id, ts, date, period, sys, dia, pulse };
+}
+
+function restoreEntries(raw) {
+  if (!raw) return [];
+  let parsed;
+  try {
+    parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  } catch {
+    return [];
+  }
+  const list = Array.isArray(parsed)
+    ? parsed
+    : (parsed && typeof parsed === 'object' && Array.isArray(parsed.entries) ? parsed.entries : null);
+  if (!list) return [];
+  const seen = new Set();
+  const valid = [];
+  for (const rawItem of list) {
+    const item = normalizeEntry(rawItem);
+    if (!item) continue;
+    const dedup = `${item.id}|${item.ts}|${item.sys}|${item.dia}`;
+    if (seen.has(dedup)) continue;
+    seen.add(dedup);
+    valid.push(item);
+  }
+  valid.sort((a, b) => b.ts - a.ts);
+  return valid;
+}
+
+function buildBackupPayload(entries, now = new Date()) {
+  return {
+    app: 'bp-logbook',
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: now.toISOString(),
+    entries: restoreEntries(entries)
+  };
+}
+
+function parseBackupPayload(raw, existingEntries = []) {
+  let parsed;
+  try {
+    parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  } catch {
+    return { ok: false, entries: existingEntries, added: 0, skipped: 0 };
+  }
+  const list = Array.isArray(parsed)
+    ? parsed
+    : (parsed && typeof parsed === 'object' && Array.isArray(parsed.entries) ? parsed.entries : null);
+  if (!list) {
+    return { ok: false, entries: existingEntries, added: 0, skipped: 0 };
+  }
+  const incoming = [];
+  for (const row of list) {
+    const item = normalizeEntry(row);
+    if (item) incoming.push(item);
+  }
+  if (list.length > 0 && incoming.length === 0) {
+    return { ok: false, entries: existingEntries, added: 0, skipped: 0 };
+  }
+
+  const base = restoreEntries(existingEntries);
+  const sig = item => `${item.date}|${item.period}|${item.sys}|${item.dia}|${item.pulse ?? ''}|${Math.floor(item.ts / 60000)}`;
+  const seenSig = new Set(base.map(sig));
+  const seenId = new Set(base.map(e => e.id));
+  let added = 0;
+  let skipped = 0;
+  const merged = [...base];
+
+  for (const item of incoming) {
+    if (seenId.has(item.id) || seenSig.has(sig(item))) {
+      skipped++;
+      continue;
+    }
+    seenId.add(item.id);
+    seenSig.add(sig(item));
+    merged.push(item);
+    added++;
+  }
+  merged.sort((a, b) => b.ts - a.ts);
+  return { ok: true, entries: merged, added, skipped };
+}
+
+function computeAverage(items) {
+  if (!items.length) return { count: 0, sys: null, dia: null, pulse: null };
+  let sysSum = 0;
+  let diaSum = 0;
+  let pulseSum = 0;
+  let pulseCount = 0;
+  for (const item of items) {
+    sysSum += item.sys;
+    diaSum += item.dia;
+    if (item.pulse !== null) {
+      pulseSum += item.pulse;
+      pulseCount++;
+    }
+  }
+  return {
+    count: items.length,
+    sys: Math.round(sysSum / items.length),
+    dia: Math.round(diaSum / items.length),
+    pulse: pulseCount ? Math.round(pulseSum / pulseCount) : null
+  };
+}
+
+function compute14DaySummary(entries, referenceDate = new Date()) {
+  const ref = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  const days = [];
+  const dayMap = new Map();
+  for (let offset = 0; offset < 14; offset++) {
+    const d = new Date(ref);
+    d.setDate(ref.getDate() - offset);
+    const key = localDateKey(d);
+    const row = { date: key, amEntries: [], pmEntries: [] };
+    days.push(row);
+    dayMap.set(key, row);
+  }
+
+  const amAll = [];
+  const pmAll = [];
+  for (const entry of entries) {
+    const bucket = dayMap.get(entry.date);
+    if (!bucket) continue;
+    if (entry.period === 'am') {
+      bucket.amEntries.push(entry);
+      amAll.push(entry);
+    } else {
+      bucket.pmEntries.push(entry);
+      pmAll.push(entry);
+    }
+  }
+
+  return {
+    days,
+    amAvg: computeAverage(amAll),
+    pmAvg: computeAverage(pmAll),
+    totalCount: amAll.length + pmAll.length,
+    activeDays: days.filter(d => d.amEntries.length || d.pmEntries.length).length
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    SCHEMA_VERSION,
+    STORAGE_KEY,
+    PREF_KEY,
+    BOUNDS,
+    localDateKey,
+    defaultPeriod,
+    validateReading,
+    restoreEntries,
+    buildBackupPayload,
+    parseBackupPayload,
+    compute14DaySummary
+  };
+}
+
+let draft = { sys: '', dia: '', pulse: '' };
+function hasUnsavedInput() {
+  return Boolean(draft.sys || draft.dia || draft.pulse);
+}
+
+if (typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  const language = el('language');
+  const dialog = document.querySelector('dialog');
+  const storageKey = STORAGE_KEY + (location.protocol === 'file:' ? ':' + location.pathname : '');
+
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem(PREF_KEY)); } catch {}
+
+  el('version').textContent = RELEASE + ' · Beta';
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+  let entries = [];
+  try {
+    entries = restoreEntries(localStorage.getItem(storageKey));
+  } catch {
+    entries = [];
+  }
+
+  let activeMode = 'record';
+  let activePeriod = defaultPeriod(new Date());
+  let activeField = 'sys';
+  let lastSavedId = null;
+  let manageMode = false;
+  let statusMessage = '';
+  let exportTimer = null;
+
+  function persistEntries() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ schemaVersion: SCHEMA_VERSION, entries }));
+    } catch {}
+  }
+
+  function currentDict() {
+    return messages[document.documentElement.lang] || messages.en;
+  }
+
+  function formatTemplate(tpl, vars) {
+    let out = String(tpl || '');
+    for (const [k, v] of Object.entries(vars)) {
+      out = out.replaceAll('{' + k + '}', String(v));
+    }
+    return out;
+  }
+
+  function formatClock(date = new Date()) {
+    const lang = document.documentElement.lang || 'en';
+    try {
+      return new Intl.DateTimeFormat(lang, {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      }).format(date);
+    } catch {
+      return localDateKey(date) + ' ' + pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+    }
+  }
+
+  function formatShortDate(dateKey) {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const lang = document.documentElement.lang || 'en';
+    try {
+      return new Intl.DateTimeFormat(lang, { month: 'numeric', day: 'numeric', weekday: 'short' }).format(dt);
+    } catch {
+      return `${m}/${d}`;
+    }
+  }
+
+  function formatTimeOnly(ts) {
+    const lang = document.documentElement.lang || 'en';
+    try {
+      return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
+    } catch {
+      const d = new Date(ts);
+      return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+  }
+
+  function updateClock() {
+    const clock = el('recordClock');
+    if (clock) clock.textContent = formatClock(new Date());
+  }
+
+  function renderSlots() {
+    const fields = [
+      { key: 'sys', row: 'slotRowSys', btn: 'slotSys', out: 'valSys' },
+      { key: 'dia', row: 'slotRowDia', btn: 'slotDia', out: 'valDia' },
+      { key: 'pulse', row: 'slotRowPulse', btn: 'slotPulse', out: 'valPulse' }
+    ];
+    for (const f of fields) {
+      const isFocused = activeField === f.key;
+      el(f.row).classList.toggle('is-active', isFocused);
+      el(f.btn).setAttribute('aria-pressed', String(isFocused));
+      const val = draft[f.key];
+      const outEl = el(f.out);
+      outEl.textContent = val || '---';
+      outEl.classList.toggle('is-empty', !val);
+    }
+  }
+
+  function renderGuardAndSave() {
+    const t = currentDict();
+    const check = validateReading(draft);
+    const notice = el('guardNotice');
+    const guardText = el('guardText');
+    const swapBtn = el('swapBtn');
+    const saveBtn = el('saveBtn');
+
+    if (check.messageKey && t[check.messageKey]) {
+      notice.hidden = false;
+      guardText.textContent = t[check.messageKey];
+    } else {
+      notice.hidden = true;
+      guardText.textContent = '';
+    }
+    swapBtn.hidden = !check.swappedSuggestion;
+    saveBtn.disabled = !check.canSave;
+  }
+
+  function renderTodayStrip() {
+    const t = currentDict();
+    const today = localDateKey(new Date());
+    const todayRows = entries.filter(e => e.date === today);
+    const amLatest = todayRows.find(e => e.period === 'am');
+    const pmLatest = todayRows.find(e => e.period === 'pm');
+    const fmt = row => row ? `${row.sys}/${row.dia}` : t.notLogged;
+    const summaryEl = el('todaySummary');
+    if (statusMessage) {
+      summaryEl.textContent = statusMessage;
+    } else {
+      summaryEl.textContent = formatTemplate(t.todaySummary, {
+        am: fmt(amLatest),
+        pm: fmt(pmLatest)
+      });
+    }
+    el('undoSaveBtn').hidden = !lastSavedId || !entries.some(e => e.id === lastSavedId);
+  }
+
+  function renderDoctorCell(cell, items, t) {
+    if (!items.length) {
+      const dash = document.createElement('span');
+      dash.className = 'cell-dash';
+      dash.textContent = '—';
+      cell.append(dash);
+      return;
+    }
+    for (const item of items) {
+      const wrap = document.createElement('div');
+      wrap.className = 'reading-item';
+
+      const bp = document.createElement('div');
+      bp.className = 'reading-bp';
+      bp.dir = 'ltr';
+      bp.textContent = `${item.sys}/${item.dia}`;
+      wrap.append(bp);
+
+      const meta = document.createElement('div');
+      meta.className = 'reading-meta';
+      const bits = [formatTimeOnly(item.ts)];
+      if (item.pulse !== null) bits.push(`${item.pulse} ${t.bpmUnit}`);
+      const metaText = document.createElement('span');
+      metaText.textContent = bits.join(' · ');
+      meta.append(metaText);
+
+      if (item.sys >= 140 || item.dia >= 90) {
+        const pill = document.createElement('span');
+        pill.className = 'elevated-pill';
+        pill.textContent = t.elevatedTag;
+        meta.append(pill);
+      }
+      wrap.append(meta);
+
+      if (manageMode) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'del-entry-btn';
+        delBtn.textContent = t.deleteBtn;
+        delBtn.onclick = () => {
+          entries = entries.filter(e => e.id !== item.id);
+          if (lastSavedId === item.id) lastSavedId = null;
+          persistEntries();
+          setExportStatus(t.deletedToast);
+          renderAll();
+        };
+        wrap.append(delBtn);
+      }
+      cell.append(wrap);
+    }
+  }
+
+  function renderDoctorView() {
+    const t = currentDict();
+    const summary = compute14DaySummary(entries, new Date());
+    el('doctorSpan').textContent = formatTemplate(t.daysSpan, { n: summary.totalCount });
+
+    const manageBtn = el('toggleManageBtn');
+    manageBtn.classList.toggle('is-active', manageMode);
+    manageBtn.textContent = manageMode ? t.manageDoneBtn : t.manageBtn;
+
+    const renderAvg = (bpId, subId, avg) => {
+      const bpEl = el(bpId);
+      const subEl = el(subId);
+      if (avg.count === 0) {
+        bpEl.innerHTML = '-- / -- <small>mmHg</small>';
+        subEl.textContent = t.notLogged;
+        return;
+      }
+      bpEl.textContent = `${avg.sys} / ${avg.dia} `;
+      const unit = document.createElement('small');
+      unit.textContent = 'mmHg';
+      bpEl.append(unit);
+      const parts = [formatTemplate(t.countUnit, { n: avg.count })];
+      if (avg.pulse !== null) parts.push(`${t.pulseLabel} ${avg.pulse} ${t.bpmUnit}`);
+      subEl.textContent = parts.join(' · ');
+    };
+    renderAvg('avgAmBp', 'avgAmSub', summary.amAvg);
+    renderAvg('avgPmBp', 'avgPmSub', summary.pmAvg);
+
+    const tbody = el('doctorRows');
+    tbody.replaceChildren();
+    const emptyMsg = el('emptyTableMsg');
+
+    if (summary.totalCount === 0) {
+      emptyMsg.hidden = false;
+      return;
+    }
+    emptyMsg.hidden = true;
+
+    for (const day of summary.days) {
+      if (!day.amEntries.length && !day.pmEntries.length) continue;
+      const tr = document.createElement('tr');
+      const tdDate = document.createElement('td');
+      tdDate.className = 'date-cell';
+      tdDate.textContent = formatShortDate(day.date);
+
+      const tdAm = document.createElement('td');
+      renderDoctorCell(tdAm, day.amEntries, t);
+
+      const tdPm = document.createElement('td');
+      renderDoctorCell(tdPm, day.pmEntries, t);
+
+      tr.append(tdDate, tdAm, tdPm);
+      tbody.append(tr);
+    }
+  }
+
+  function renderPeriod() {
+    el('periodAm').classList.toggle('is-active', activePeriod === 'am');
+    el('periodAm').setAttribute('aria-pressed', String(activePeriod === 'am'));
+    el('periodPm').classList.toggle('is-active', activePeriod === 'pm');
+    el('periodPm').setAttribute('aria-pressed', String(activePeriod === 'pm'));
+  }
+
+  function renderMode() {
+    const isRecord = activeMode === 'record';
+    el('tabRecord').classList.toggle('is-active', isRecord);
+    el('tabRecord').setAttribute('aria-selected', String(isRecord));
+    el('tabDoctor').classList.toggle('is-active', !isRecord);
+    el('tabDoctor').setAttribute('aria-selected', String(!isRecord));
+    el('recordView').hidden = !isRecord;
+    el('doctorView').hidden = isRecord;
+  }
+
+  function renderAll() {
+    renderMode();
+    renderPeriod();
+    updateClock();
+    renderSlots();
+    renderGuardAndSave();
+    renderTodayStrip();
+    if (activeMode === 'doctor') renderDoctorView();
+  }
+
+  function setExportStatus(msg) {
+    clearTimeout(exportTimer);
+    const node = el('exportStatus');
+    if (!node) return;
+    node.textContent = msg;
+    if (msg) {
+      exportTimer = setTimeout(() => {
+        node.textContent = '';
+      }, 4500);
+    }
+  }
+
+  function triggerDownload(url, filename) {
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', filename);
+    a.style.display = 'none';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+
+  function export14DayPng() {
+    const t = currentDict();
+    const summary = compute14DaySummary(entries, new Date());
+    const activeRows = summary.days.filter(d => d.amEntries.length || d.pmEntries.length);
+    const rowCount = Math.max(1, activeRows.length);
+
+    const width = 1080;
+    const headerH = 260;
+    const tableHeadH = 62;
+    const rowH = 88;
+    const footerH = 92;
+    const height = headerH + tableHeadH + rowCount * rowH + footerH;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      setExportStatus(t.pngFailed);
+      return;
+    }
+
+    ctx.fillStyle = '#fffefb';
+    ctx.fillRect(0, 0, width, height);
+
+    const pad = 48;
+    ctx.fillStyle = '#1c2620';
+    ctx.font = 'bold 38px system-ui, sans-serif';
+    ctx.fillText(t.pngHeaderTitle, pad, 72);
+
+    ctx.fillStyle = '#4e5b53';
+    ctx.font = '600 24px system-ui, sans-serif';
+    ctx.fillText(formatTemplate(t.daysSpan, { n: summary.totalCount }) + ' · ' + localDateKey(new Date()), pad, 114);
+
+    // AM & PM Average Boxes
+    const boxY = 140;
+    const boxW = (width - pad * 2 - 24) / 2;
+    const boxH = 96;
+    const drawAvgBox = (x, label, avg) => {
+      ctx.fillStyle = '#f6f4ee';
+      ctx.strokeStyle = '#d8d4c8';
+      ctx.lineWidth = 2;
+      ctx.fillRect(x, boxY, boxW, boxH);
+      ctx.strokeRect(x, boxY, boxW, boxH);
+
+      ctx.fillStyle = '#4e5b53';
+      ctx.font = 'bold 22px system-ui, sans-serif';
+      ctx.fillText(label, x + 20, boxY + 34);
+
+      ctx.fillStyle = '#1c2620';
+      ctx.font = 'bold 34px monospace';
+      const bpStr = avg.count ? `${avg.sys} / ${avg.dia} mmHg` : '-- / -- mmHg';
+      ctx.fillText(bpStr, x + 20, boxY + 78);
+
+      if (avg.count) {
+        ctx.fillStyle = '#4e5b53';
+        ctx.font = '600 20px system-ui, sans-serif';
+        const sub = formatTemplate(t.countUnit, { n: avg.count }) + (avg.pulse !== null ? ` · ${avg.pulse}` : '');
+        ctx.fillText(sub, x + 310, boxY + 76);
+      }
+    };
+    drawAvgBox(pad, t.pngAvgAm, summary.amAvg);
+    drawAvgBox(pad + boxW + 24, t.pngAvgPm, summary.pmAvg);
+
+    // Table header
+    const col1 = pad;
+    const col2 = 280;
+    const col3 = 660;
+    let y = headerH;
+    ctx.fillStyle = '#ece9df';
+    ctx.fillRect(pad, y, width - pad * 2, tableHeadH);
+    ctx.fillStyle = '#1c2620';
+    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.fillText(t.colDate, col1 + 16, y + 40);
+    ctx.fillText(t.colAm, col2 + 16, y + 40);
+    ctx.fillText(t.colPm, col3 + 16, y + 40);
+    y += tableHeadH;
+
+    if (!activeRows.length) {
+      ctx.fillStyle = '#4e5b53';
+      ctx.font = '600 24px system-ui, sans-serif';
+      ctx.fillText(t.emptyTable, col1 + 16, y + 54);
+    } else {
+      for (const day of activeRows) {
+        ctx.strokeStyle = '#d8d4c8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pad, y + rowH);
+        ctx.lineTo(width - pad, y + rowH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1c2620';
+        ctx.font = 'bold 26px system-ui, sans-serif';
+        ctx.fillText(formatShortDate(day.date), col1 + 16, y + 52);
+
+        const drawCellText = (x, list) => {
+          if (!list.length) {
+            ctx.fillStyle = '#8b938d';
+            ctx.font = '600 26px monospace';
+            ctx.fillText('—', x + 16, y + 52);
+            return;
+          }
+          const top = list[0];
+          const isHigh = top.sys >= 140 || top.dia >= 90;
+          ctx.fillStyle = isHigh ? '#573e14' : '#1c2620';
+          ctx.font = 'bold 30px monospace';
+          ctx.fillText(`${top.sys}/${top.dia}` + (isHigh ? ' *' : ''), x + 16, y + 44);
+
+          ctx.fillStyle = '#4e5b53';
+          ctx.font = '600 20px system-ui, sans-serif';
+          const meta = [formatTimeOnly(top.ts)];
+          if (top.pulse !== null) meta.push(`${top.pulse} ${t.bpmUnit}`);
+          if (list.length > 1) meta.push(`(+${list.length - 1})`);
+          ctx.fillText(meta.join(' · '), x + 16, y + 73);
+        };
+        drawCellText(col2, day.amEntries);
+        drawCellText(col3, day.pmEntries);
+        y += rowH;
+      }
+    }
+
+    ctx.fillStyle = '#4e5b53';
+    ctx.font = '500 20px system-ui, sans-serif';
+    ctx.fillText(t.pngFooter, pad, height - 34);
+
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      triggerDownload(dataUrl, `bp-logbook-14days-${localDateKey(new Date())}.png`);
+      setExportStatus(t.pngSuccess);
+    } catch {
+      setExportStatus(t.pngFailed);
+    }
+  }
+
+  function exportJsonBackup() {
+    const t = currentDict();
+    const payload = buildBackupPayload(entries, new Date());
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    triggerDownload(url, `bp-logbook-backup-${localDateKey(new Date())}.json`);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setExportStatus(t.jsonExported);
+  }
+
+  function pushDigit(d) {
+    statusMessage = '';
+    const cur = draft[activeField];
+    if (cur.length >= 3) return;
+    const next = cur === '0' ? d : cur + d;
+    draft[activeField] = next;
+    if (next.length === 3) {
+      if (activeField === 'sys') activeField = 'dia';
+      else if (activeField === 'dia') activeField = 'pulse';
+    }
+    renderSlots();
+    renderGuardAndSave();
+    renderTodayStrip();
+  }
+
+  function backspaceField() {
+    statusMessage = '';
+    const cur = draft[activeField];
+    if (cur.length > 0) {
+      draft[activeField] = cur.slice(0, -1);
+    } else if (activeField === 'pulse') {
+      activeField = 'dia';
+    } else if (activeField === 'dia') {
+      activeField = 'sys';
+    }
+    renderSlots();
+    renderGuardAndSave();
+    renderTodayStrip();
+  }
+
+  function nextField() {
+    if (activeField === 'sys') activeField = 'dia';
+    else if (activeField === 'dia') activeField = 'pulse';
+    else activeField = 'sys';
+    renderSlots();
+  }
+
+  function stepField(field, delta) {
+    statusMessage = '';
+    activeField = field;
+    const def = field === 'sys' ? BOUNDS.sysDefault : field === 'dia' ? BOUNDS.diaDefault : BOUNDS.pulseDefault;
+    const min = field === 'sys' ? BOUNDS.sysMin : field === 'dia' ? BOUNDS.diaMin : BOUNDS.pulseMin;
+    const max = field === 'sys' ? BOUNDS.sysMax : field === 'dia' ? BOUNDS.diaMax : BOUNDS.pulseMax;
+    const cur = parseIntField(draft[field]);
+    const next = cur === null || Number.isNaN(cur) ? def : Math.max(min, Math.min(max, cur + delta));
+    draft[field] = String(next);
+    renderSlots();
+    renderGuardAndSave();
+    renderTodayStrip();
+  }
+
+  function saveCurrentReading() {
+    const check = validateReading(draft);
+    if (!check.canSave) return;
+    const now = new Date();
+    const entry = {
+      id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+      ts: now.getTime(),
+      date: localDateKey(now),
+      period: activePeriod,
+      sys: Number(draft.sys),
+      dia: Number(draft.dia),
+      pulse: draft.pulse ? Number(draft.pulse) : null
+    };
+    entries = [entry, ...entries];
+    lastSavedId = entry.id;
+    persistEntries();
+    draft = { sys: '', dia: '', pulse: '' };
+    activeField = 'sys';
+    statusMessage = currentDict().savedToast;
+    renderAll();
+  }
+
+  function translate() {
+    const code = choice || detectLanguage(navigator.languages, navigator.language);
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appTitle || 'BP Logbook';
+    const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (appleTitle) appleTitle.setAttribute('content', document.title);
+    const appNameMeta = document.querySelector('meta[name="application-name"]');
+    if (appNameMeta) appNameMeta.setAttribute('content', document.title);
+    language.options[0].textContent = t.auto;
+    language.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      el(id).setAttribute('aria-label', t[id]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key] !== undefined) node.textContent = t[key];
+    }
+    renderAll();
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem(PREF_KEY, choice);
+      else localStorage.removeItem(PREF_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+  el('help').onclick = () => dialog.showModal();
+  el('tabRecord').onclick = () => { activeMode = 'record'; renderAll(); };
+  el('tabDoctor').onclick = () => { activeMode = 'doctor'; manageMode = false; renderAll(); };
+  el('periodAm').onclick = () => { activePeriod = 'am'; renderPeriod(); };
+  el('periodPm').onclick = () => { activePeriod = 'pm'; renderPeriod(); };
+
+  el('slotSys').onclick = () => { activeField = 'sys'; renderSlots(); };
+  el('slotDia').onclick = () => { activeField = 'dia'; renderSlots(); };
+  el('slotPulse').onclick = () => { activeField = 'pulse'; renderSlots(); };
+
+  el('sysMinus').onclick = () => stepField('sys', -1);
+  el('sysPlus').onclick = () => stepField('sys', 1);
+  el('diaMinus').onclick = () => stepField('dia', -1);
+  el('diaPlus').onclick = () => stepField('dia', 1);
+  el('pulseMinus').onclick = () => stepField('pulse', -1);
+  el('pulsePlus').onclick = () => stepField('pulse', 1);
+
+  for (const btn of document.querySelectorAll('.key-btn[data-digit]')) {
+    btn.onclick = () => pushDigit(btn.dataset.digit);
+  }
+  el('keyBack').onclick = backspaceField;
+  el('keyNext').onclick = nextField;
+
+  el('swapBtn').onclick = () => {
+    const check = validateReading(draft);
+    if (!check.swappedSuggestion) return;
+    draft.sys = String(check.swappedSuggestion.sys);
+    draft.dia = String(check.swappedSuggestion.dia);
+    renderSlots();
+    renderGuardAndSave();
+  };
+
+  el('saveBtn').onclick = saveCurrentReading;
+
+  el('undoSaveBtn').onclick = () => {
+    if (!lastSavedId) return;
+    entries = entries.filter(e => e.id !== lastSavedId);
+    lastSavedId = null;
+    persistEntries();
+    statusMessage = currentDict().undoneToast;
+    renderAll();
+  };
+
+  el('toggleManageBtn').onclick = () => {
+    manageMode = !manageMode;
+    renderDoctorView();
+  };
+
+  el('exportPngBtn').onclick = export14DayPng;
+  el('exportJsonBtn').onclick = exportJsonBackup;
+  el('importJsonBtn').onclick = () => el('importFile').click();
+  el('importFile').onchange = async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const t = currentDict();
+    try {
+      const text = await file.text();
+      const res = parseBackupPayload(text, entries);
+      if (!res.ok) {
+        setExportStatus(t.jsonInvalid);
+      } else {
+        entries = res.entries;
+        persistEntries();
+        setExportStatus(formatTemplate(t.jsonImported, { added: res.added, skipped: res.skipped }));
+        renderAll();
+      }
+    } catch {
+      setExportStatus(t.jsonInvalid);
+    } finally {
+      el('importFile').value = '';
+    }
+  };
+
+  window.addEventListener('keydown', event => {
+    if (dialog.open) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === '?' && !event.repeat) {
+      event.preventDefault();
+      dialog.showModal();
+      return;
+    }
+    if (activeMode !== 'record') return;
+    if (/^[0-9]$/.test(event.key)) {
+      event.preventDefault();
+      pushDigit(event.key);
+    } else if (event.key === 'Backspace') {
+      event.preventDefault();
+      backspaceField();
+    } else if (event.key === 'Tab' && !event.shiftKey) {
+      event.preventDefault();
+      nextField();
+    } else if (event.key === 'Enter' && !event.repeat && !el('saveBtn').disabled) {
+      event.preventDefault();
+      saveCurrentReading();
+    }
+  });
+
+  let clockTimer = setInterval(updateClock, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearInterval(clockTimer);
+      clockTimer = null;
+    } else {
+      updateClock();
+      if (!clockTimer) clockTimer = setInterval(updateClock, 30000);
+    }
+  });
+
+  translate();
+}
+</script>
+</body>
+</html>
