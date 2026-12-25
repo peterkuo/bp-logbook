@@ -25,7 +25,8 @@
 
 ## 共用測試清單與 GitHub 公開目錄狀態
 
-- Local 測試清單（`webapp-kit/catalog.local` / `webApps.html`）與公開目錄投遞箱（`directory-queue.mjs`）狀態將於發布步驟完成後更新。
+- Local 測試清單（`webapp-kit/catalog.local`）：已登記 `bp-logbook` 並刷新。
+- GitHub 公開目錄投遞箱（`directory-queue.mjs`）：尚未投遞（因本輪建倉遇跨對話 `gh-throttle` secondary rate limit 冷卻至 `2026-12-25T08:25:36.172Z`／台北時間 `16:25:36`，待建倉與 Pages 上線後再投遞）。
 
 ## 本機預覽、測試、建置及發布指令
 
@@ -40,11 +41,15 @@ node ../webapp-kit/tools/stability-smoke.mjs bp-logbook
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 
 - 擁有者：`peterkuo`
-- 儲存庫：`https://github.com/peterkuo/bp-logbook`（公開）
-- 分支：`main`（Pages 來源：`main` 根目錄）
-- 正式網址：`https://peterkuo.github.io/bp-logbook/`
+- 儲存庫：`https://github.com/peterkuo/bp-logbook`（待建倉，目前處於 `gh-throttle` secondary rate limit 冷卻中）
+- 分支：`main`（Pages 來源預計設為 `main` 根目錄）
+- 正式網址：`https://peterkuo.github.io/bp-logbook/`（尚未發布）
 
 ## 已測項目與結果、實機待測項目
 
-- 待執行完本輪 `icons.mjs`、`offline.mjs`、`verify.mjs`、`stability-lint.mjs`、`stability-smoke.mjs` 與線上 Pages 檢查後補齊。
-- iPhone / Android 實機「加入主畫面」圖示與長圖分享流程留待實機體驗確認。
+- `node --test tools/verify.mjs`：20/20 全部通過（含 18 語系、離線單檔、`sw.js`、GoatCounter 隔離、歷史封存防呆、血壓核心驗證與 14 天統計、工作流）。
+- `node ../webapp-kit/tools/stability-lint.mjs bp-logbook`：`PASS`（0 errors, 0 warnings）。
+- `node ../webapp-kit/tools/stability-smoke.mjs bp-logbook`：`PASS`（5/5 gates）。
+- 無頭 Edge 實機流程測試（390x844 手機＋`de`/`ar` 極端語系＋`file://offline.html`）：對調高低壓、偏高溫和提示、儲存與撤銷、給醫生看 14 天表、PNG 長圖匯出皆通過且零水平溢位。
+- 待辦（冷卻結束 `2026-12-25T08:25:36Z` 後）：執行 `gh-throttle.mjs acquire` → `gh repo create bp-logbook --public` → 推送 `main` 與開啟 GitHub Pages → 驗證正式站 200 且含 `v001` → 執行 `directory-queue.mjs enqueue` → 更新本檔並設 `session-status` 為 `done`。
+- iPhone / Android 實機「加入主畫面」圖示與長圖分享流程留待正式上線後實機體驗確認。
