@@ -207,6 +207,26 @@ test('bp-logbook core validation, swap suggestion, storage healing and 14-day av
   assert.equal(outOfRange.ok, false);
   assert.equal(outOfRange.status, 'outOfRange');
 
+  // Typing prefix must not trigger premature outOfRange warning while entering 120 / 80 / 72
+  const typingSys1 = app.validateReading({ sys: '1', dia: '', pulse: '' }, { typingField: 'sys' });
+  assert.equal(typingSys1.status, 'incomplete');
+  assert.equal(typingSys1.messageKey, '');
+  const typingSys12 = app.validateReading({ sys: '12', dia: '', pulse: '' }, { typingField: 'sys' });
+  assert.equal(typingSys12.status, 'incomplete');
+  assert.equal(typingSys12.messageKey, '');
+  const typingDia8 = app.validateReading({ sys: '120', dia: '8', pulse: '' }, { typingField: 'dia' });
+  assert.equal(typingDia8.status, 'incomplete');
+  assert.equal(typingDia8.messageKey, '');
+  const typingPulse7 = app.validateReading({ sys: '120', dia: '80', pulse: '7' }, { typingField: 'pulse' });
+  assert.equal(typingPulse7.status, 'incomplete');
+  assert.equal(typingPulse7.messageKey, '');
+  // Once field loses focus (no typingField), invalid partial value reports outOfRange
+  const blurredSys12 = app.validateReading({ sys: '12', dia: '80', pulse: '' });
+  assert.equal(blurredSys12.status, 'outOfRange');
+  // Impossible prefix (> max/10) still reports outOfRange immediately while typing
+  const impossibleSys = app.validateReading({ sys: '30', dia: '', pulse: '' }, { typingField: 'sys' });
+  assert.equal(impossibleSys.status, 'outOfRange');
+
   assert.deepEqual(app.restoreEntries('{bad-json'), []);
   const ref = new Date(2026, 11, 25, 10, 0);
   const d0 = new Date(2026, 11, 25, 8, 0).getTime();
@@ -223,6 +243,10 @@ test('bp-logbook core validation, swap suggestion, storage healing and 14-day av
   assert.equal(summary.totalCount, 2);
   assert.equal(summary.amAvg.sys, 130);
   assert.equal(summary.pmAvg.sys, 142);
+
+  const summary30 = app.computeDaySummary(restored, 30, ref);
+  assert.equal(summary30.totalCount, 3);
+  assert.equal(summary30.amAvg.sys, 125);
 
   const backup = JSON.stringify(app.buildBackupPayload(restored, ref));
   const imported = app.parseBackupPayload(backup, [restored[0]]);

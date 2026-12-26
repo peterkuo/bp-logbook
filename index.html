@@ -84,10 +84,6 @@
             </span>
             <output id="valSys" class="slot-value is-empty" dir="ltr">---</output>
           </button>
-          <div class="slot-steppers" dir="ltr">
-            <button id="sysMinus" type="button" class="step-btn" aria-label="SYS -1">−</button>
-            <button id="sysPlus" type="button" class="step-btn" aria-label="SYS +1">+</button>
-          </div>
         </div>
 
         <div class="slot" id="slotRowDia">
@@ -98,10 +94,6 @@
             </span>
             <output id="valDia" class="slot-value is-empty" dir="ltr">---</output>
           </button>
-          <div class="slot-steppers" dir="ltr">
-            <button id="diaMinus" type="button" class="step-btn" aria-label="DIA -1">−</button>
-            <button id="diaPlus" type="button" class="step-btn" aria-label="DIA +1">+</button>
-          </div>
         </div>
 
         <div class="slot" id="slotRowPulse">
@@ -112,18 +104,7 @@
             </span>
             <output id="valPulse" class="slot-value is-empty" dir="ltr">---</output>
           </button>
-          <div class="slot-steppers" dir="ltr">
-            <button id="pulseMinus" type="button" class="step-btn" aria-label="Pulse -1">−</button>
-            <button id="pulsePlus" type="button" class="step-btn" aria-label="Pulse +1">+</button>
-          </div>
         </div>
-      </div>
-
-      <div id="guardNotice" class="guard-notice" role="status" aria-live="polite" hidden>
-        <p id="guardText"></p>
-        <button id="swapBtn" type="button" class="swap-btn" hidden>
-          <span data-text="swapBtn">Swap SYS &amp; DIA</span>
-        </button>
       </div>
 
       <div class="keypad" dir="ltr" aria-label="Numeric Keypad">
@@ -145,6 +126,13 @@
         <span data-text="saveBtn">Save reading</span>
       </button>
 
+      <div id="guardNotice" class="guard-notice" role="status" aria-live="polite" hidden>
+        <p id="guardText"></p>
+        <button id="swapBtn" type="button" class="swap-btn" hidden>
+          <span data-text="swapBtn">Swap SYS &amp; DIA</span>
+        </button>
+      </div>
+
       <div class="today-strip">
         <p id="todaySummary" class="today-summary" role="status" aria-live="polite"></p>
         <button id="undoSaveBtn" type="button" class="undo-btn" hidden>
@@ -159,17 +147,23 @@
           <h2 id="doctorTitle" data-text="doctorTitle">14-Day Blood Pressure Log</h2>
           <p id="doctorSpan" class="doctor-span"></p>
         </div>
-        <button id="toggleManageBtn" type="button" class="manage-btn" data-text="manageBtn">Manage</button>
+        <div class="doctor-actions">
+          <div class="range-switch" role="group" aria-label="Date range">
+            <button id="range14Btn" type="button" class="range-btn is-active" aria-pressed="true" data-text="range14">14 Days</button>
+            <button id="range30Btn" type="button" class="range-btn" aria-pressed="false" data-text="range30">30 Days</button>
+          </div>
+          <button id="toggleManageBtn" type="button" class="manage-btn" data-text="manageBtn">Manage</button>
+        </div>
       </div>
 
       <div class="avg-grid">
         <article class="avg-card">
-          <h3 data-text="avgAmTitle">14-Day Morning Avg</h3>
+          <h3 id="avgAmTitle" data-text="avgAmTitle">14-Day Morning Avg</h3>
           <p id="avgAmBp" class="avg-bp" dir="ltr">-- / -- <small>mmHg</small></p>
           <p id="avgAmSub" class="avg-sub"></p>
         </article>
         <article class="avg-card">
-          <h3 data-text="avgPmTitle">14-Day Evening Avg</h3>
+          <h3 id="avgPmTitle" data-text="avgPmTitle">14-Day Evening Avg</h3>
           <p id="avgPmBp" class="avg-bp" dir="ltr">-- / -- <small>mmHg</small></p>
           <p id="avgPmSub" class="avg-sub"></p>
         </article>
@@ -194,15 +188,9 @@
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>
           </svg>
-          <span data-text="exportPngBtn">Save 14-Day Chart (PNG)</span>
+          <span data-text="exportPngBtn">Share / Save Chart (PNG)</span>
         </button>
-        <div class="backup-row">
-          <button id="exportJsonBtn" type="button" class="export-secondary" data-text="exportJsonBtn">Export JSON Backup</button>
-          <button id="importJsonBtn" type="button" class="export-secondary" data-text="importJsonBtn">Restore JSON</button>
-          <input id="importFile" type="file" accept="application/json,.json" hidden>
-        </div>
         <p id="exportStatus" class="export-status" role="status" aria-live="polite"></p>
-        <p class="ios-notice" data-text="iosNotice"></p>
       </div>
     </section>
   </main>
@@ -218,6 +206,16 @@
     </label>
     <p data-text="usageIntro"></p>
     <p data-text="privacyNote"></p>
+    <section class="backup-section">
+      <h3 data-text="backupTitle">Backup &amp; Restore</h3>
+      <div class="backup-row">
+        <button id="exportJsonBtn" type="button" class="export-secondary" data-text="exportJsonBtn">Export backup file</button>
+        <button id="importJsonBtn" type="button" class="export-secondary" data-text="importJsonBtn">Restore from backup</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p id="backupStatus" class="export-status" role="status" aria-live="polite"></p>
+      <p class="ios-notice" data-text="iosNotice"></p>
+    </section>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -244,5 +242,10 @@
       <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
     </footer>
   </dialog>
+
+  <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" class="toast-undo-btn" hidden data-text="undoDeleteBtn">Undo</button>
+  </div>
 </body>
 </html>

@@ -33,7 +33,14 @@ function parseIntField(raw) {
   return Number(s);
 }
 
-function validateReading(input) {
+function isPartialTyping(raw, num, min, max, isActiveTyping) {
+  if (!isActiveTyping || num === null || Number.isNaN(num)) return false;
+  const s = String(raw ?? '').trim();
+  return s.length > 0 && s.length < 3 && num < min && num * 10 <= max;
+}
+
+function validateReading(input, options = {}) {
+  const typingField = options && options.typingField ? options.typingField : null;
   const sys = parseIntField(input?.sys);
   const dia = parseIntField(input?.dia);
   const pulse = parseIntField(input?.pulse);
@@ -44,16 +51,21 @@ function validateReading(input) {
   if (Number.isNaN(sys) || Number.isNaN(dia) || Number.isNaN(pulse)) {
     return { ok: false, status: 'outOfRange', canSave: false, swappedSuggestion: null, messageKey: 'warnOutOfRange' };
   }
-  if (sys !== null && (sys < BOUNDS.sysMin || sys > BOUNDS.sysMax)) {
+
+  const sysPartial = isPartialTyping(input?.sys, sys, BOUNDS.sysMin, BOUNDS.sysMax, typingField === 'sys');
+  const diaPartial = isPartialTyping(input?.dia, dia, BOUNDS.diaMin, BOUNDS.diaMax, typingField === 'dia');
+  const pulsePartial = isPartialTyping(input?.pulse, pulse, BOUNDS.pulseMin, BOUNDS.pulseMax, typingField === 'pulse');
+
+  if (sys !== null && !sysPartial && (sys < BOUNDS.sysMin || sys > BOUNDS.sysMax)) {
     return { ok: false, status: 'outOfRange', canSave: false, swappedSuggestion: null, messageKey: 'warnOutOfRange' };
   }
-  if (dia !== null && (dia < BOUNDS.diaMin || dia > BOUNDS.diaMax)) {
+  if (dia !== null && !diaPartial && (dia < BOUNDS.diaMin || dia > BOUNDS.diaMax)) {
     return { ok: false, status: 'outOfRange', canSave: false, swappedSuggestion: null, messageKey: 'warnOutOfRange' };
   }
-  if (pulse !== null && (pulse < BOUNDS.pulseMin || pulse > BOUNDS.pulseMax)) {
+  if (pulse !== null && !pulsePartial && (pulse < BOUNDS.pulseMin || pulse > BOUNDS.pulseMax)) {
     return { ok: false, status: 'outOfRange', canSave: false, swappedSuggestion: null, messageKey: 'warnOutOfRange' };
   }
-  if (sys === null || dia === null) {
+  if (sys === null || dia === null || sysPartial || diaPartial || pulsePartial) {
     return { ok: false, status: 'incomplete', canSave: false, swappedSuggestion: null, messageKey: '' };
   }
   if (sys <= dia) {
@@ -198,11 +210,12 @@ function computeAverage(items) {
   };
 }
 
-function compute14DaySummary(entries, referenceDate = new Date()) {
+function computeDaySummary(entries, daysCount = 14, referenceDate = new Date()) {
+  const count = Math.max(1, Number(daysCount) || 14);
   const ref = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
   const days = [];
   const dayMap = new Map();
-  for (let offset = 0; offset < 14; offset++) {
+  for (let offset = 0; offset < count; offset++) {
     const d = new Date(ref);
     d.setDate(ref.getDate() - offset);
     const key = localDateKey(d);
@@ -234,6 +247,10 @@ function compute14DaySummary(entries, referenceDate = new Date()) {
   };
 }
 
+function compute14DaySummary(entries, referenceDate = new Date()) {
+  return computeDaySummary(entries, 14, referenceDate);
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     SCHEMA_VERSION,
@@ -246,6 +263,7 @@ if (typeof module !== 'undefined') {
     restoreEntries,
     buildBackupPayload,
     parseBackupPayload,
+    computeDaySummary,
     compute14DaySummary
   };
 }
@@ -277,11 +295,19 @@ if (typeof document !== 'undefined') {
 
   let activeMode = 'record';
   let activePeriod = defaultPeriod(new Date());
+  let lastActiveDate = localDateKey(new Date());
+  let periodManual = false;
   let activeField = 'sys';
+  let isTyping = false;
+  let activeRangeDays = 14;
   let lastSavedId = null;
+  let lastDeletedEntry = null;
   let manageMode = false;
   let statusMessage = '';
   let exportTimer = null;
+  let backupTimer = null;
+  let toastTimer = null;
+  let toastUndoHandler = null;
 
   function persistEntries() {
     try {
@@ -357,7 +383,7 @@ if (typeof document !== 'undefined') {
 
   function renderGuardAndSave() {
     const t = currentDict();
-    const check = validateReading(draft);
+    const check = validateReading(draft, { typingField: isTyping ? activeField : null });
     const notice = el('guardNotice');
     const guardText = el('guardText');
     const swapBtn = el('swapBtn');
@@ -433,10 +459,22 @@ if (typeof document !== 'undefined') {
         delBtn.className = 'del-entry-btn';
         delBtn.textContent = t.deleteBtn;
         delBtn.onclick = () => {
+          const removed = item;
           entries = entries.filter(e => e.id !== item.id);
           if (lastSavedId === item.id) lastSavedId = null;
+          lastDeletedEntry = removed;
           persistEntries();
           setExportStatus(t.deletedToast);
+          showToast(t.deletedToast, () => {
+            if (!lastDeletedEntry) return;
+            if (!entries.some(e => e.id === lastDeletedEntry.id)) {
+              entries = [lastDeletedEntry, ...entries].sort((a, b) => b.ts - a.ts);
+              persistEntries();
+            }
+            lastDeletedEntry = null;
+            showToast(currentDict().restoredToast);
+            renderAll();
+          });
           renderAll();
         };
         wrap.append(delBtn);
@@ -447,8 +485,18 @@ if (typeof document !== 'undefined') {
 
   function renderDoctorView() {
     const t = currentDict();
-    const summary = compute14DaySummary(entries, new Date());
-    el('doctorSpan').textContent = formatTemplate(t.daysSpan, { n: summary.totalCount });
+    const is30 = activeRangeDays === 30;
+    const summary = computeDaySummary(entries, activeRangeDays, new Date());
+
+    el('doctorTitle').textContent = is30 ? t.doctorTitle30 : t.doctorTitle;
+    el('avgAmTitle').textContent = is30 ? t.avgAmTitle30 : t.avgAmTitle;
+    el('avgPmTitle').textContent = is30 ? t.avgPmTitle30 : t.avgPmTitle;
+    el('doctorSpan').textContent = formatTemplate(is30 ? t.daysSpan30 : t.daysSpan, { n: summary.totalCount });
+
+    el('range14Btn').classList.toggle('is-active', !is30);
+    el('range14Btn').setAttribute('aria-pressed', String(!is30));
+    el('range30Btn').classList.toggle('is-active', is30);
+    el('range30Btn').setAttribute('aria-pressed', String(is30));
 
     const manageBtn = el('toggleManageBtn');
     manageBtn.classList.toggle('is-active', manageMode);
@@ -476,6 +524,7 @@ if (typeof document !== 'undefined') {
     const tbody = el('doctorRows');
     tbody.replaceChildren();
     const emptyMsg = el('emptyTableMsg');
+    emptyMsg.textContent = is30 ? t.emptyTable30 : t.emptyTable;
 
     if (summary.totalCount === 0) {
       emptyMsg.hidden = false;
@@ -528,6 +577,38 @@ if (typeof document !== 'undefined') {
     if (activeMode === 'doctor') renderDoctorView();
   }
 
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    toastUndoHandler = null;
+    const toast = el('appToast');
+    if (!toast) return;
+    try {
+      if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+        toast.hidePopover();
+      }
+    } catch {}
+    toast.hidden = true;
+  }
+
+  function showToast(msg, undoFn = null) {
+    const toast = el('appToast');
+    if (!toast || !msg) return;
+    clearTimeout(toastTimer);
+    toastUndoHandler = typeof undoFn === 'function' ? undoFn : null;
+    el('toastText').textContent = msg;
+    const undoBtn = el('toastUndoBtn');
+    undoBtn.hidden = !toastUndoHandler;
+    undoBtn.textContent = currentDict().undoDeleteBtn;
+    toast.hidden = false;
+    try {
+      if (typeof toast.showPopover === 'function') {
+        if (!toast.matches(':popover-open')) toast.showPopover();
+      }
+    } catch {}
+    toastTimer = setTimeout(hideToast, toastUndoHandler ? 6500 : 4000);
+  }
+
   function setExportStatus(msg) {
     clearTimeout(exportTimer);
     const node = el('exportStatus');
@@ -540,6 +621,20 @@ if (typeof document !== 'undefined') {
     }
   }
 
+  function setBackupStatus(msg) {
+    clearTimeout(backupTimer);
+    const node = el('backupStatus');
+    if (node) {
+      node.textContent = msg;
+      if (msg) {
+        backupTimer = setTimeout(() => {
+          node.textContent = '';
+        }, 5000);
+      }
+    }
+    if (msg) showToast(msg);
+  }
+
   function triggerDownload(url, filename) {
     const a = document.createElement('a');
     a.setAttribute('href', url);
@@ -550,9 +645,10 @@ if (typeof document !== 'undefined') {
     a.remove();
   }
 
-  function export14DayPng() {
+  async function export14DayPng() {
     const t = currentDict();
-    const summary = compute14DaySummary(entries, new Date());
+    const is30 = activeRangeDays === 30;
+    const summary = computeDaySummary(entries, activeRangeDays, new Date());
     const activeRows = summary.days.filter(d => d.amEntries.length || d.pmEntries.length);
     const rowCount = Math.max(1, activeRows.length);
 
@@ -576,13 +672,15 @@ if (typeof document !== 'undefined') {
     ctx.fillRect(0, 0, width, height);
 
     const pad = 48;
+    const headerTitle = is30 ? t.pngHeaderTitle30 : t.pngHeaderTitle;
     ctx.fillStyle = '#1c2620';
     ctx.font = 'bold 38px system-ui, sans-serif';
-    ctx.fillText(t.pngHeaderTitle, pad, 72);
+    ctx.fillText(headerTitle, pad, 72, width - pad * 2);
 
     ctx.fillStyle = '#4e5b53';
     ctx.font = '600 24px system-ui, sans-serif';
-    ctx.fillText(formatTemplate(t.daysSpan, { n: summary.totalCount }) + ' · ' + localDateKey(new Date()), pad, 114);
+    const spanText = formatTemplate(is30 ? t.daysSpan30 : t.daysSpan, { n: summary.totalCount });
+    ctx.fillText(spanText + ' · ' + localDateKey(new Date()), pad, 114, width - pad * 2);
 
     // AM & PM Average Boxes
     const boxY = 140;
@@ -597,18 +695,21 @@ if (typeof document !== 'undefined') {
 
       ctx.fillStyle = '#4e5b53';
       ctx.font = 'bold 22px system-ui, sans-serif';
-      ctx.fillText(label, x + 20, boxY + 34);
+      ctx.fillText(label, x + 20, boxY + 34, boxW - 40);
 
       ctx.fillStyle = '#1c2620';
       ctx.font = 'bold 34px monospace';
       const bpStr = avg.count ? `${avg.sys} / ${avg.dia} mmHg` : '-- / -- mmHg';
-      ctx.fillText(bpStr, x + 20, boxY + 78);
+      ctx.fillText(bpStr, x + 20, boxY + 78, 270);
 
       if (avg.count) {
+        ctx.save();
         ctx.fillStyle = '#4e5b53';
         ctx.font = '600 20px system-ui, sans-serif';
+        ctx.textAlign = 'right';
         const sub = formatTemplate(t.countUnit, { n: avg.count }) + (avg.pulse !== null ? ` · ${avg.pulse}` : '');
-        ctx.fillText(sub, x + 310, boxY + 76);
+        ctx.fillText(sub, x + boxW - 18, boxY + 76, Math.max(80, boxW - 306));
+        ctx.restore();
       }
     };
     drawAvgBox(pad, t.pngAvgAm, summary.amAvg);
@@ -623,15 +724,15 @@ if (typeof document !== 'undefined') {
     ctx.fillRect(pad, y, width - pad * 2, tableHeadH);
     ctx.fillStyle = '#1c2620';
     ctx.font = 'bold 24px system-ui, sans-serif';
-    ctx.fillText(t.colDate, col1 + 16, y + 40);
-    ctx.fillText(t.colAm, col2 + 16, y + 40);
-    ctx.fillText(t.colPm, col3 + 16, y + 40);
+    ctx.fillText(t.colDate, col1 + 16, y + 40, col2 - col1 - 24);
+    ctx.fillText(t.colAm, col2 + 16, y + 40, col3 - col2 - 24);
+    ctx.fillText(t.colPm, col3 + 16, y + 40, width - pad - col3 - 24);
     y += tableHeadH;
 
     if (!activeRows.length) {
       ctx.fillStyle = '#4e5b53';
       ctx.font = '600 24px system-ui, sans-serif';
-      ctx.fillText(t.emptyTable, col1 + 16, y + 54);
+      ctx.fillText(is30 ? t.emptyTable30 : t.emptyTable, col1 + 16, y + 54, width - pad * 2 - 32);
     } else {
       for (const day of activeRows) {
         ctx.strokeStyle = '#d8d4c8';
@@ -643,9 +744,9 @@ if (typeof document !== 'undefined') {
 
         ctx.fillStyle = '#1c2620';
         ctx.font = 'bold 26px system-ui, sans-serif';
-        ctx.fillText(formatShortDate(day.date), col1 + 16, y + 52);
+        ctx.fillText(formatShortDate(day.date), col1 + 16, y + 52, col2 - col1 - 24);
 
-        const drawCellText = (x, list) => {
+        const drawCellText = (x, maxW, list) => {
           if (!list.length) {
             ctx.fillStyle = '#8b938d';
             ctx.font = '600 26px monospace';
@@ -656,31 +757,48 @@ if (typeof document !== 'undefined') {
           const isHigh = top.sys >= 140 || top.dia >= 90;
           ctx.fillStyle = isHigh ? '#573e14' : '#1c2620';
           ctx.font = 'bold 30px monospace';
-          ctx.fillText(`${top.sys}/${top.dia}` + (isHigh ? ' *' : ''), x + 16, y + 44);
+          ctx.fillText(`${top.sys}/${top.dia}` + (isHigh ? ' *' : ''), x + 16, y + 44, maxW);
 
           ctx.fillStyle = '#4e5b53';
           ctx.font = '600 20px system-ui, sans-serif';
           const meta = [formatTimeOnly(top.ts)];
           if (top.pulse !== null) meta.push(`${top.pulse} ${t.bpmUnit}`);
           if (list.length > 1) meta.push(`(+${list.length - 1})`);
-          ctx.fillText(meta.join(' · '), x + 16, y + 73);
+          ctx.fillText(meta.join(' · '), x + 16, y + 73, maxW);
         };
-        drawCellText(col2, day.amEntries);
-        drawCellText(col3, day.pmEntries);
+        drawCellText(col2, col3 - col2 - 24, day.amEntries);
+        drawCellText(col3, width - pad - col3 - 24, day.pmEntries);
         y += rowH;
       }
     }
 
     ctx.fillStyle = '#4e5b53';
     ctx.font = '500 20px system-ui, sans-serif';
-    ctx.fillText(t.pngFooter, pad, height - 34);
+    ctx.fillText(t.pngFooter, pad, height - 34, width - pad * 2);
 
+    const filename = `bp-logbook-${activeRangeDays}days-${localDateKey(new Date())}.png`;
     try {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (blob && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: headerTitle });
+            setExportStatus(t.pngShared);
+            showToast(t.pngShared);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+      }
       const dataUrl = canvas.toDataURL('image/png');
-      triggerDownload(dataUrl, `bp-logbook-14days-${localDateKey(new Date())}.png`);
+      triggerDownload(dataUrl, filename);
       setExportStatus(t.pngSuccess);
+      showToast(t.pngSuccess);
     } catch {
       setExportStatus(t.pngFailed);
+      showToast(t.pngFailed);
     }
   }
 
@@ -691,7 +809,7 @@ if (typeof document !== 'undefined') {
     const url = URL.createObjectURL(blob);
     triggerDownload(url, `bp-logbook-backup-${localDateKey(new Date())}.json`);
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    setExportStatus(t.jsonExported);
+    setBackupStatus(t.jsonExported);
   }
 
   function pushDigit(d) {
@@ -700,7 +818,9 @@ if (typeof document !== 'undefined') {
     if (cur.length >= 3) return;
     const next = cur === '0' ? d : cur + d;
     draft[activeField] = next;
+    isTyping = true;
     if (next.length === 3) {
+      isTyping = false;
       if (activeField === 'sys') activeField = 'dia';
       else if (activeField === 'dia') activeField = 'pulse';
     }
@@ -714,10 +834,13 @@ if (typeof document !== 'undefined') {
     const cur = draft[activeField];
     if (cur.length > 0) {
       draft[activeField] = cur.slice(0, -1);
+      isTyping = draft[activeField].length > 0;
     } else if (activeField === 'pulse') {
       activeField = 'dia';
+      isTyping = false;
     } else if (activeField === 'dia') {
       activeField = 'sys';
+      isTyping = false;
     }
     renderSlots();
     renderGuardAndSave();
@@ -725,29 +848,30 @@ if (typeof document !== 'undefined') {
   }
 
   function nextField() {
+    isTyping = false;
     if (activeField === 'sys') activeField = 'dia';
     else if (activeField === 'dia') activeField = 'pulse';
     else activeField = 'sys';
     renderSlots();
+    renderGuardAndSave();
   }
 
-  function stepField(field, delta) {
-    statusMessage = '';
-    activeField = field;
-    const def = field === 'sys' ? BOUNDS.sysDefault : field === 'dia' ? BOUNDS.diaDefault : BOUNDS.pulseDefault;
-    const min = field === 'sys' ? BOUNDS.sysMin : field === 'dia' ? BOUNDS.diaMin : BOUNDS.pulseMin;
-    const max = field === 'sys' ? BOUNDS.sysMax : field === 'dia' ? BOUNDS.diaMax : BOUNDS.pulseMax;
-    const cur = parseIntField(draft[field]);
-    const next = cur === null || Number.isNaN(cur) ? def : Math.max(min, Math.min(max, cur + delta));
-    draft[field] = String(next);
+  function prevField() {
+    isTyping = false;
+    if (activeField === 'pulse') activeField = 'dia';
+    else if (activeField === 'dia') activeField = 'sys';
+    else activeField = 'pulse';
     renderSlots();
     renderGuardAndSave();
-    renderTodayStrip();
   }
 
   function saveCurrentReading() {
+    isTyping = false;
     const check = validateReading(draft);
-    if (!check.canSave) return;
+    if (!check.canSave) {
+      renderGuardAndSave();
+      return;
+    }
     const now = new Date();
     const entry = {
       id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -764,6 +888,7 @@ if (typeof document !== 'undefined') {
     draft = { sys: '', dia: '', pulse: '' };
     activeField = 'sys';
     statusMessage = currentDict().savedToast;
+    showToast(statusMessage);
     renderAll();
   }
 
@@ -807,19 +932,12 @@ if (typeof document !== 'undefined') {
   el('help').onclick = () => dialog.showModal();
   el('tabRecord').onclick = () => { activeMode = 'record'; renderAll(); };
   el('tabDoctor').onclick = () => { activeMode = 'doctor'; manageMode = false; renderAll(); };
-  el('periodAm').onclick = () => { activePeriod = 'am'; renderPeriod(); };
-  el('periodPm').onclick = () => { activePeriod = 'pm'; renderPeriod(); };
+  el('periodAm').onclick = () => { activePeriod = 'am'; periodManual = true; renderPeriod(); };
+  el('periodPm').onclick = () => { activePeriod = 'pm'; periodManual = true; renderPeriod(); };
 
-  el('slotSys').onclick = () => { activeField = 'sys'; renderSlots(); };
-  el('slotDia').onclick = () => { activeField = 'dia'; renderSlots(); };
-  el('slotPulse').onclick = () => { activeField = 'pulse'; renderSlots(); };
-
-  el('sysMinus').onclick = () => stepField('sys', -1);
-  el('sysPlus').onclick = () => stepField('sys', 1);
-  el('diaMinus').onclick = () => stepField('dia', -1);
-  el('diaPlus').onclick = () => stepField('dia', 1);
-  el('pulseMinus').onclick = () => stepField('pulse', -1);
-  el('pulsePlus').onclick = () => stepField('pulse', 1);
+  el('slotSys').onclick = () => { activeField = 'sys'; isTyping = false; renderSlots(); renderGuardAndSave(); };
+  el('slotDia').onclick = () => { activeField = 'dia'; isTyping = false; renderSlots(); renderGuardAndSave(); };
+  el('slotPulse').onclick = () => { activeField = 'pulse'; isTyping = false; renderSlots(); renderGuardAndSave(); };
 
   for (const btn of document.querySelectorAll('.key-btn[data-digit]')) {
     btn.onclick = () => pushDigit(btn.dataset.digit);
@@ -828,6 +946,7 @@ if (typeof document !== 'undefined') {
   el('keyNext').onclick = nextField;
 
   el('swapBtn').onclick = () => {
+    isTyping = false;
     const check = validateReading(draft);
     if (!check.swappedSuggestion) return;
     draft.sys = String(check.swappedSuggestion.sys);
@@ -844,8 +963,18 @@ if (typeof document !== 'undefined') {
     lastSavedId = null;
     persistEntries();
     statusMessage = currentDict().undoneToast;
+    showToast(statusMessage);
     renderAll();
   };
+
+  el('toastUndoBtn').onclick = () => {
+    const fn = toastUndoHandler;
+    hideToast();
+    if (fn) fn();
+  };
+
+  el('range14Btn').onclick = () => { activeRangeDays = 14; renderDoctorView(); };
+  el('range30Btn').onclick = () => { activeRangeDays = 30; renderDoctorView(); };
 
   el('toggleManageBtn').onclick = () => {
     manageMode = !manageMode;
@@ -863,15 +992,15 @@ if (typeof document !== 'undefined') {
       const text = await file.text();
       const res = parseBackupPayload(text, entries);
       if (!res.ok) {
-        setExportStatus(t.jsonInvalid);
+        setBackupStatus(t.jsonInvalid);
       } else {
         entries = res.entries;
         persistEntries();
-        setExportStatus(formatTemplate(t.jsonImported, { added: res.added, skipped: res.skipped }));
+        setBackupStatus(formatTemplate(t.jsonImported, { added: res.added, skipped: res.skipped }));
         renderAll();
       }
     } catch {
-      setExportStatus(t.jsonInvalid);
+      setBackupStatus(t.jsonInvalid);
     } finally {
       el('importFile').value = '';
     }
@@ -893,14 +1022,34 @@ if (typeof document !== 'undefined') {
     } else if (event.key === 'Backspace') {
       event.preventDefault();
       backspaceField();
-    } else if (event.key === 'Tab' && !event.shiftKey) {
+    } else if (event.key === 'ArrowDown') {
       event.preventDefault();
       nextField();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      prevField();
     } else if (event.key === 'Enter' && !event.repeat && !el('saveBtn').disabled) {
       event.preventDefault();
       saveCurrentReading();
     }
   });
+
+  function syncPeriodOnWake() {
+    const now = new Date();
+    const todayKey = localDateKey(now);
+    const freshPeriod = defaultPeriod(now);
+    if (todayKey !== lastActiveDate) {
+      lastActiveDate = todayKey;
+      periodManual = false;
+      activePeriod = freshPeriod;
+      renderPeriod();
+      renderTodayStrip();
+      if (activeMode === 'doctor') renderDoctorView();
+    } else if (!periodManual && freshPeriod !== activePeriod) {
+      activePeriod = freshPeriod;
+      renderPeriod();
+    }
+  }
 
   let clockTimer = setInterval(updateClock, 30000);
   document.addEventListener('visibilitychange', () => {
@@ -909,6 +1058,7 @@ if (typeof document !== 'undefined') {
       clockTimer = null;
     } else {
       updateClock();
+      syncPeriodOnWake();
       if (!clockTimer) clockTimer = setInterval(updateClock, 30000);
     }
   });
