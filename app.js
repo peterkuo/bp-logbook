@@ -309,10 +309,83 @@ if (typeof document !== 'undefined') {
   let toastTimer = null;
   let toastUndoHandler = null;
 
-  function persistEntries() {
+  // Keep a short-lived revision marker while other tabs receive the storage
+  // event. An out-of-date tab must never overwrite a more recent revision.
+  function serialized(key, action) {
+    if (!navigator.locks?.request) return Promise.resolve().then(action);
+    const marker = key + ':saved:';
+    const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+    return navigator.locks.request(key, async () => {
+      const { held } = await navigator.locks.query();
+      const latest = Math.max(0, ...held.filter(l => l.name.startsWith(marker))
+        .map(l => Number(l.name.slice(marker.length))));
+      if (latest) {
+        for (let i = 0; i < 10; i++) {
+          let current;
+          try { current = JSON.parse(localStorage.getItem(key)); }
+          catch { return null; }
+          if (current?.revision >= latest) break;
+          if (i === 9) return null;
+          await delay(10);
+        }
+      }
+      const result = action();
+      if (result) {
+        await new Promise(resolve => {
+          navigator.locks.request(marker + result.revision, {mode:'shared'}, () => {
+            resolve();
+            return delay(1000);
+          }).catch(resolve);
+        });
+      }
+      return result;
+    });
+  }
+
+  // Re-read inside the lock. Never replace another tab's log with our view.
+  let writing = false;
+  async function persistEntries(update) {
+    if (writing) return false;
+    writing = true;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ schemaVersion: SCHEMA_VERSION, entries }));
-    } catch {}
+      const saved = await serialized(storageKey, () => {
+        const raw = localStorage.getItem(storageKey);
+        const parsed = raw === null ? [] : JSON.parse(raw);
+        const rows = Array.isArray(parsed) ? parsed : parsed.entries;
+        const latest = restoreEntries(parsed);
+        if (!Array.isArray(rows) || rows.length !== latest.length) return null;
+        const next = update(latest);
+        if (!next) return null;
+        const revision = (Number.isSafeInteger(parsed.revision) ? parsed.revision : 0) + 1;
+        localStorage.setItem(storageKey, JSON.stringify({ schemaVersion: SCHEMA_VERSION, revision, entries: next }));
+        return { revision, next };
+      });
+      if (saved) {
+        entries = saved.next;
+        return true;
+      }
+    } catch {
+      // A failed write must leave the draft and undo state intact.
+    } finally {
+      writing = false;
+    }
+    statusMessage = currentDict().writeConflict;
+    showToast(statusMessage);
+    return false;
+  }
+
+  function insertReading(item) {
+    return persistEntries(rows => rows.some(e => e.id === item.id)
+      ? null : [item, ...rows].sort((a, b) => b.ts - a.ts));
+  }
+
+  function removeReading(item) {
+    return persistEntries(rows => {
+      const index = rows.findIndex(e => JSON.stringify(e) === JSON.stringify(item));
+      if (index < 0) return null;
+      rows.splice(index, 1);
+      return rows;
+    });
   }
 
   function currentDict() {
@@ -458,19 +531,15 @@ if (typeof document !== 'undefined') {
         delBtn.type = 'button';
         delBtn.className = 'del-entry-btn';
         delBtn.textContent = t.deleteBtn;
-        delBtn.onclick = () => {
+        delBtn.onclick = async () => {
           const removed = item;
-          entries = entries.filter(e => e.id !== item.id);
+          if (!await removeReading(item)) return;
           if (lastSavedId === item.id) lastSavedId = null;
           lastDeletedEntry = removed;
-          persistEntries();
           setExportStatus(t.deletedToast);
-          showToast(t.deletedToast, () => {
-            if (!lastDeletedEntry) return;
-            if (!entries.some(e => e.id === lastDeletedEntry.id)) {
-              entries = [lastDeletedEntry, ...entries].sort((a, b) => b.ts - a.ts);
-              persistEntries();
-            }
+          showToast(t.deletedToast, async () => {
+            if (!lastDeletedEntry || !await insertReading(lastDeletedEntry)) return;
+
             lastDeletedEntry = null;
             showToast(currentDict().restoredToast);
             renderAll();
@@ -865,7 +934,7 @@ if (typeof document !== 'undefined') {
     renderGuardAndSave();
   }
 
-  function saveCurrentReading() {
+  async function saveCurrentReading() {
     isTyping = false;
     const check = validateReading(draft);
     if (!check.canSave) {
@@ -882,11 +951,14 @@ if (typeof document !== 'undefined') {
       dia: Number(draft.dia),
       pulse: draft.pulse ? Number(draft.pulse) : null
     };
-    entries = [entry, ...entries];
+    const input = JSON.stringify(draft);
+    if (!await insertReading(entry)) return;
     lastSavedId = entry.id;
-    persistEntries();
-    draft = { sys: '', dia: '', pulse: '' };
-    activeField = 'sys';
+    if (JSON.stringify(draft) === input) {
+      draft = { sys: '', dia: '', pulse: '' };
+      activeField = 'sys';
+    }
+
     statusMessage = currentDict().savedToast;
     showToast(statusMessage);
     renderAll();
@@ -957,11 +1029,11 @@ if (typeof document !== 'undefined') {
 
   el('saveBtn').onclick = saveCurrentReading;
 
-  el('undoSaveBtn').onclick = () => {
+  el('undoSaveBtn').onclick = async () => {
     if (!lastSavedId) return;
-    entries = entries.filter(e => e.id !== lastSavedId);
+    if (!await removeReading(entries.find(e => e.id === lastSavedId))) return;
     lastSavedId = null;
-    persistEntries();
+
     statusMessage = currentDict().undoneToast;
     showToast(statusMessage);
     renderAll();
@@ -990,12 +1062,17 @@ if (typeof document !== 'undefined') {
     const t = currentDict();
     try {
       const text = await file.text();
-      const res = parseBackupPayload(text, entries);
+      let res = parseBackupPayload(text, entries);
       if (!res.ok) {
         setBackupStatus(t.jsonInvalid);
       } else {
-        entries = res.entries;
-        persistEntries();
+        if (!await persistEntries(rows => {
+          res = parseBackupPayload(text, rows);
+          return res.ok ? res.entries : null;
+        })) {
+          setBackupStatus(t.writeConflict);
+          return;
+        }
         setBackupStatus(formatTemplate(t.jsonImported, { added: res.added, skipped: res.skipped }));
         renderAll();
       }
