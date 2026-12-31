@@ -93,7 +93,8 @@ const messages = {
     "pngShared": "Chart shared.",
     "backupTitle": "Backup & Restore",
     "undoDeleteBtn": "Undo",
-    "restoredToast": "Reading restored."
+    "restoredToast": "Reading restored.",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -187,7 +188,8 @@ const messages = {
     "pngShared": "已分享門診長圖。",
     "backupTitle": "備份與還原紀錄",
     "undoDeleteBtn": "復原",
-    "restoredToast": "已復原剛才刪除的紀錄。"
+    "restoredToast": "已復原剛才刪除的紀錄。",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -281,7 +283,8 @@ const messages = {
     "pngShared": "已分享门诊长图。",
     "backupTitle": "备份与恢复记录",
     "undoDeleteBtn": "撤销",
-    "restoredToast": "已恢复刚才删除的记录。"
+    "restoredToast": "已恢复刚才删除的记录。",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -375,7 +378,8 @@ const messages = {
     "pngShared": "画像を共有しました。",
     "backupTitle": "バックアップと復元",
     "undoDeleteBtn": "元に戻す",
-    "restoredToast": "記録を元に戻しました。"
+    "restoredToast": "記録を元に戻しました。",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -469,7 +473,8 @@ const messages = {
     "pngShared": "이미지를 공유했습니다.",
     "backupTitle": "백업 및 복원",
     "undoDeleteBtn": "되돌리기",
-    "restoredToast": "삭제한 기록을 복원했습니다."
+    "restoredToast": "삭제한 기록을 복원했습니다.",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -563,7 +568,8 @@ const messages = {
     "pngShared": "Imagen compartida.",
     "backupTitle": "Copia de seguridad y restauración",
     "undoDeleteBtn": "Deshacer",
-    "restoredToast": "Registro restaurado."
+    "restoredToast": "Registro restaurado.",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -657,7 +663,8 @@ const messages = {
     "pngShared": "Imagem compartilhada.",
     "backupTitle": "Backup e restauração",
     "undoDeleteBtn": "Desfazer",
-    "restoredToast": "Registro restaurado."
+    "restoredToast": "Registro restaurado.",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -751,7 +758,8 @@ const messages = {
     "pngShared": "Image partagée.",
     "backupTitle": "Sauvegarde et restauration",
     "undoDeleteBtn": "Annuler",
-    "restoredToast": "Mesure restaurée."
+    "restoredToast": "Mesure restaurée.",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -845,7 +853,8 @@ const messages = {
     "pngShared": "Bild geteilt.",
     "backupTitle": "Sicherung & Wiederherstellung",
     "undoDeleteBtn": "Rückgängig",
-    "restoredToast": "Eintrag wiederhergestellt."
+    "restoredToast": "Eintrag wiederhergestellt.",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -939,7 +948,8 @@ const messages = {
     "pngShared": "Immagine condivisa.",
     "backupTitle": "Backup e ripristino",
     "undoDeleteBtn": "Annulla",
-    "restoredToast": "Misurazione ripristinata."
+    "restoredToast": "Misurazione ripristinata.",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -1033,7 +1043,8 @@ const messages = {
     "pngShared": "Изображение отправлено.",
     "backupTitle": "Резервная копия и восстановление",
     "undoDeleteBtn": "Отменить",
-    "restoredToast": "Запись восстановлена."
+    "restoredToast": "Запись восстановлена.",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -1127,7 +1138,8 @@ const messages = {
     "pngShared": "Görsel paylaşıldı.",
     "backupTitle": "Yedekleme ve Geri Yükleme",
     "undoDeleteBtn": "Geri al",
-    "restoredToast": "Kayıt geri yüklendi."
+    "restoredToast": "Kayıt geri yüklendi.",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -1221,7 +1233,8 @@ const messages = {
     "pngShared": "تمت مشاركة الصورة.",
     "backupTitle": "النسخ الاحتياطي والاستعادة",
     "undoDeleteBtn": "تراجع",
-    "restoredToast": "تمت استعادة القراءة."
+    "restoredToast": "تمت استعادة القراءة.",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1315,7 +1328,8 @@ const messages = {
     "pngShared": "चार्ट शेयर किया गया।",
     "backupTitle": "बैकअप और रीस्टोर",
     "undoDeleteBtn": "वापस लाएँ",
-    "restoredToast": "रीडिंग वापस आ गई।"
+    "restoredToast": "रीडिंग वापस आ गई।",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1409,7 +1423,8 @@ const messages = {
     "pngShared": "চার্ট শেয়ার করা হয়েছে।",
     "backupTitle": "ব্যাকআপ ও পুনরুদ্ধার",
     "undoDeleteBtn": "ফিরিয়ে আনুন",
-    "restoredToast": "রেকর্ড ফিরিয়ে আনা হয়েছে।"
+    "restoredToast": "রেকর্ড ফিরিয়ে আনা হয়েছে।",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1503,7 +1518,8 @@ const messages = {
     "pngShared": "Gambar dibagikan.",
     "backupTitle": "Cadangan & Pemulihan",
     "undoDeleteBtn": "Urungkan",
-    "restoredToast": "Catatan dipulihkan."
+    "restoredToast": "Catatan dipulihkan.",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1597,7 +1613,8 @@ const messages = {
     "pngShared": "Đã chia sẻ ảnh bảng.",
     "backupTitle": "Sao lưu & Khôi phục",
     "undoDeleteBtn": "Hoàn tác",
-    "restoredToast": "Đã khôi phục bản ghi."
+    "restoredToast": "Đã khôi phục bản ghi.",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1691,7 +1708,8 @@ const messages = {
     "pngShared": "แชร์รูปตารางแล้ว",
     "backupTitle": "สำรองและกู้คืนข้อมูล",
     "undoDeleteBtn": "เลิกทำ",
-    "restoredToast": "กู้คืนรายการที่ลบแล้ว"
+    "restoredToast": "กู้คืนรายการที่ลบแล้ว",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
